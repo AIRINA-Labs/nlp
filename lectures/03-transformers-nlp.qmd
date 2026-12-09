@@ -1,0 +1,65 @@
+---
+title: "3 · Transformers for NLP"
+subtitle: "Encoder-only, decoder-only, encoder–decoder — three architectures, three use cases"
+---
+
+::: {.callout-warning}
+### Status
+Draft outline — full content and architecture diagrams to follow. For the attention mechanism itself, see [DL course · Lecture 4](https://airina-labs.github.io/deep-learning/lectures/04-transformers.html).
+:::
+
+## Three families, three jobs
+
+| Family | Representative | What it does best |
+|---|---|---|
+| **Encoder-only** | BERT, RoBERTa, DistilBERT | Classification, retrieval, embeddings |
+| **Decoder-only** | GPT, Llama, Mistral, Qwen | Generation, instruction-following, chat |
+| **Encoder–decoder** | T5, BART, FLAN-T5 | Translation, summarisation, structured generation |
+
+All three use the same attention mechanism; they differ in how they combine it and what pretraining task they optimise.
+
+## Encoder-only (BERT-style)
+
+- **Pretraining**: masked language modelling (predict 15% of tokens hidden behind `[MASK]`) + next-sentence prediction (BERT) or just MLM (RoBERTa).
+- **Attention**: bidirectional — every token sees every other token.
+- **Output**: contextualised embeddings per token; `[CLS]` token's embedding often used as sentence representation.
+- **Use**: fine-tune the final layers (or the whole model) on your classification task.
+
+```python
+from transformers import AutoTokenizer, AutoModelForSequenceClassification
+model = AutoModelForSequenceClassification.from_pretrained(
+    "distilbert-base-uncased", num_labels=2
+)
+```
+
+## Decoder-only (GPT-style)
+
+- **Pretraining**: next-token prediction (predict token $t_{n+1}$ given $t_1 \dots t_n$).
+- **Attention**: causal — each token only sees previous tokens.
+- **Output**: next-token probability distribution.
+- **Use**: zero-shot via prompting, few-shot via in-context examples, or fine-tune.
+
+The modern LLMs (Llama, Mistral, Qwen) are all decoder-only. The design choice won because:
+
+1. Causal attention is a strictly simpler constraint.
+2. Pretraining signal is dense (every position predicts the next).
+3. Instruction tuning on top gives chat.
+
+## Encoder–decoder (T5-style)
+
+- **Pretraining**: span corruption (mask spans, decoder re-generates them) or translation-like objectives.
+- **Attention**: encoder sees input bidirectionally; decoder sees previous output tokens causally + the entire encoder output via cross-attention.
+- **Use**: structured transformations — translate English → French, summarise article → one-paragraph summary, ask question → answer.
+
+T5's trick was casting every NLP task as text-to-text. That unified interface is the ancestor of modern instruction-tuned LLMs.
+
+## When to pick which
+
+- **"I have labelled text, predict a label"**: encoder-only (BERT / DistilBERT / RoBERTa). Smaller, cheaper, often better.
+- **"I need to generate text"**: decoder-only (Mistral-7B / Qwen / Llama). Choose a size that fits your latency budget.
+- **"I have structured input-output pairs"**: encoder–decoder (FLAN-T5). Often more sample-efficient than fine-tuning a decoder-only.
+- **"I want to retrieve similar documents"**: encoder-only sentence transformer (`sentence-transformers/all-MiniLM-L6-v2` or `BAAI/bge-small`).
+
+## Next
+
+→ [Lecture 4 · Fine-tuning and adaptation](04-fine-tuning.qmd)

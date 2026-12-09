@@ -1,0 +1,94 @@
+---
+title: "4 · Fine-tuning and adaptation"
+subtitle: "Full FT, LoRA/PEFT, prompt engineering — which to pick and when"
+---
+
+::: {.callout-warning}
+### Status
+Draft outline — expanding each section.
+:::
+
+## The spectrum of adaptation
+
+| Technique | Params updated | GPU memory | When to use |
+|---|---|---|---|
+| **Prompt engineering** | 0 | Inference only | <100 examples, quick validation |
+| **In-context learning** (few-shot) | 0 | Inference only | <10 labelled examples |
+| **LoRA / PEFT** | ~0.1-1% of base | Small | 100-10,000 examples, limited compute |
+| **Full fine-tuning** | 100% | Large | >10,000 examples, best accuracy, have the compute |
+| **Pretraining from scratch** | 100% | Massive | New language / domain, no pretrained option |
+
+Rule of thumb: start at the top of the ladder. Climb down only when the layer above hits a quality ceiling.
+
+## Prompt engineering (the free tier)
+
+Zero training; iterate on the prompt. Techniques that actually help:
+
+- **Clear instruction**: "Classify as positive, negative, or neutral. Return exactly one word."
+- **Few-shot examples**: show 3–5 input-output pairs in the prompt.
+- **Chain-of-thought**: ask for reasoning before the answer. Works on models >~7B parameters.
+- **Explicit output format**: JSON schema, delimiters, "answer within <answer> tags."
+
+Diminishing returns past ~500 tokens of prompt. If you're writing 2000-token prompts, consider fine-tuning instead.
+
+## LoRA and the PEFT ecosystem
+
+Low-Rank Adaptation: freeze the pretrained model; insert small trainable matrices $A \in \mathbb{R}^{r \times d}, B \in \mathbb{R}^{d \times r}$ (rank $r$ ≪ $d$) in attention layers. Train only $A, B$. Typical: $r = 8$ or $16$, giving ~0.1% of total params trainable.
+
+```python
+from peft import LoraConfig, get_peft_model
+
+lora_cfg = LoraConfig(
+    r=16, lora_alpha=32, lora_dropout=0.05,
+    target_modules=["q_proj", "v_proj"],   # which attention matrices to adapt
+    task_type="CAUSAL_LM",
+)
+model = get_peft_model(base_model, lora_cfg)
+model.print_trainable_parameters()  # e.g. 0.3%
+```
+
+Benefits:
+
+- **Memory**: fits on a single consumer GPU for 7B-parameter models.
+- **Portability**: adapter weights are ~10-100 MB; share them like fine-tunes.
+- **Composability**: load multiple adapters, switch between tasks at inference.
+
+## Full fine-tuning
+
+Still the right choice when:
+
+- You have the compute (multi-GPU, A100/H100).
+- You have >10k labelled examples.
+- The target task is sufficiently different from pretraining that LoRA hits a ceiling.
+- You own the resulting weights (for commercial reasons).
+
+Use the standard `Trainer` API from `transformers`:
+
+```python
+from transformers import TrainingArguments, Trainer
+
+args = TrainingArguments(
+    output_dir="./runs/run-01",
+    learning_rate=2e-5, per_device_train_batch_size=16,
+    num_train_epochs=3, weight_decay=0.01,
+    evaluation_strategy="epoch", save_strategy="epoch",
+    load_best_model_at_end=True, metric_for_best_model="f1",
+    fp16=True,
+)
+trainer = Trainer(model=model, args=args, train_dataset=train_ds, eval_dataset=val_ds)
+trainer.train()
+```
+
+## Instruction tuning (specific to LLMs)
+
+Fine-tune a base decoder-only model on (instruction, response) pairs. The result is a chat / instruction-following model (ChatGPT, Llama-2-Chat, Mistral-Instruct).
+
+Modern recipes:
+
+- **SFT**: supervised fine-tuning on demonstrations.
+- **DPO** (Direct Preference Optimisation): train on pairs of (preferred, dispreferred) responses. Replaces the older RLHF pipeline for most practical purposes.
+- **RLHF**: still used at frontier labs but complex (RL + reward model + base model).
+
+## Next
+
+→ [Lecture 5 · Evaluation and pitfalls](05-evaluation.qmd)

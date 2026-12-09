@@ -1,0 +1,64 @@
+---
+title: "2 · Classical NLP"
+subtitle: "The pipelines pretrained models replaced — and why they still matter"
+---
+
+## Why cover the classical stack
+
+Before BERT (2018), serious NLP meant: tokenise with rules, extract bag-of-words or n-gram features, add hand-crafted indicators (POS tags, named entities, parse trees), train a linear classifier. That pipeline won every benchmark for years.
+
+Modern pretrained models beat that pipeline on almost everything, but the classical stack is still worth knowing because:
+
+- **It's your baseline.** A logistic regression on TF-IDF features reaches 0.85 ROC-AUC on many sentiment tasks. If your fine-tuned transformer gets 0.86, the complexity may not be justified.
+- **It's interpretable.** Linear model + TF-IDF gives you one coefficient per word. Stakeholders understand this. Attribution methods for transformers are much weaker.
+- **It's cheap.** A sklearn TF-IDF + LogReg pipeline fits in 5 seconds on a laptop. A fine-tuned DistilBERT takes 15 minutes on a GPU.
+
+## Bag of words and TF-IDF
+
+Represent a document as a sparse vector counting word occurrences (BoW) or counting-with-inverse-document-weighting (TF-IDF):
+
+$$
+\text{tf-idf}(w, d) = \frac{\#(w, d)}{|d|} \cdot \log\frac{N}{n_w}.
+$$
+
+The log-IDF downweights words that appear in many documents ("the", "of", "and") and upweights discriminative words.
+
+```python
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+
+pipe = make_pipeline(
+    TfidfVectorizer(ngram_range=(1, 2), max_features=50_000, min_df=5),
+    LogisticRegression(max_iter=1000, C=1.0),
+)
+pipe.fit(X_train_texts, y_train)
+```
+
+Five lines, 85%+ on most sentiment / topic-classification tasks. Still deployable in 2026.
+
+## Word embeddings (the pre-transformer breakthrough)
+
+Word2Vec (2013) and GloVe (2014) replaced sparse BoW vectors with dense, trainable embeddings — one 300-dimensional vector per word, learned from co-occurrence statistics. Famous property: $\vec{\text{king}} - \vec{\text{man}} + \vec{\text{woman}} \approx \vec{\text{queen}}$.
+
+Legacy value: these embeddings still work for retrieval and clustering at zero inference cost. Loading pretrained GloVe takes a second; computing the cosine of two sentence embeddings takes microseconds. Compare that to running a transformer encoder.
+
+## Named Entity Recognition the classical way
+
+A classic NLP task: identify spans of text that refer to people, places, organisations, dates. Classical pipelines used **conditional random fields** (CRFs) with feature templates — word identity, POS tag, prefix/suffix, orthography. Modern pipelines use transformer encoders fine-tuned on span-tagged data. The classical approach is:
+
+- 10× faster to train,
+- 100× cheaper to run,
+- 1-3 F1 points behind the transformer, in most settings.
+
+For many real deployments (streaming logs, compliance filtering), this trade-off is right.
+
+## When to skip classical entirely
+
+- **Multilingual, low-resource.** Classical features need language-specific tokenisers; pretrained multilingual transformers don't.
+- **Open-ended generation.** Classical models can't generate fluent text. Use an LLM.
+- **Cross-task transfer.** Pretrained models transfer; classical models don't.
+
+## Next
+
+→ [Lecture 3 · Transformers for NLP](03-transformers-nlp.qmd)

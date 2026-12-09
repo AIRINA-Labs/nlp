@@ -1,0 +1,64 @@
+---
+title: "Resources"
+---
+
+## Canonical references
+
+- **Jurafsky, Martin, *Speech and Language Processing* (3rd ed. draft).** Free: <https://web.stanford.edu/~jurafsky/slp3/>. The textbook.
+- **Eisenstein, *Introduction to Natural Language Processing* (MIT Press, 2019).** Modern survey.
+- **Tunstall, von Werra, Wolf, *Natural Language Processing with Transformers* (O'Reilly, 2022).** The Hugging Face book. Practical.
+
+## Foundational papers
+
+- Vaswani et al. (2017) — Attention is All You Need
+- Devlin et al. (2018) — BERT
+- Brown et al. (2020) — GPT-3 and few-shot learning
+- Raffel et al. (2019) — T5 (text-to-text framing)
+- Ouyang et al. (2022) — InstructGPT (RLHF pipeline)
+- Rafailov et al. (2023) — Direct Preference Optimisation (DPO)
+- Hu et al. (2021) — LoRA (low-rank adaptation)
+
+## Hugging Face ecosystem
+
+| Package | Role |
+|---|---|
+| `transformers` | Models, tokenizers, trainer |
+| `datasets` | Datasets with streaming, mapping, caching |
+| `evaluate` | Standard metrics (BLEU, ROUGE, F1, accuracy, perplexity…) |
+| `peft` | LoRA, prefix tuning, prompt tuning |
+| `accelerate` | Distributed training, mixed precision |
+| `trl` | DPO, PPO, SFT for LLM training |
+| `bitsandbytes` | 8-bit and 4-bit quantisation |
+| `sentence-transformers` | Sentence embeddings for retrieval |
+
+## Tokenisation references
+
+- **Byte-Pair Encoding (BPE)**: Sennrich et al. (2015). Used in GPT family.
+- **WordPiece**: Schuster, Nakajima (2012). Used in BERT.
+- **SentencePiece**: Kudo (2018). Used in T5, Llama.
+- **Tiktoken** (OpenAI's BPE): <https://github.com/openai/tiktoken>
+
+Tokenisation differs across languages. Multilingual tokenisers (XLM-R, mBERT) handle this better than English-centric ones.
+
+## Benchmarks
+
+- **GLUE / SuperGLUE** — classical NLP benchmark suites, now largely saturated
+- **MMLU** — multi-task multiple-choice, popular for LLMs
+- **HumanEval / MBPP** — code generation
+- **MTEB** — massive text embedding benchmark (for sentence embeddings)
+- **BIG-Bench Hard** — reasoning-heavy LLM eval
+- **Contamination-free eval**: dynamic benchmarks (LiveBench, LMSYS Arena) attempt to avoid leakage
+
+## Related AIRINA courses
+
+- [Deep Learning](https://airina-labs.github.io/deep-learning/) — prereq
+- [Machine Learning](https://airina-labs.github.io/machine-learning/) — classical baselines
+- [MLOps](https://airina-labs.github.io/mlops/) — serving LLMs adds specific infra challenges
+- [TDA](https://airina-labs.github.io/tda/) — topology on token-trajectory geometry is an active research direction
+
+## Suggested exercise sequence
+
+1. Reproduce Lab 1 on a non-English sentiment dataset (e.g. Amazon reviews in Spanish). Does the English-pretrained model still work zero-shot? Why / why not?
+2. Fine-tune with LoRA (`peft`) instead of full FT. Compare quality, training time, memory.
+3. Build a retrieval-augmented pipeline: use `sentence-transformers` to embed Wikipedia passages; answer questions by retrieving top-3 and feeding to an LLM.
+4. Evaluate three LLM prompts on the same task. Report mean + std. Compare to a single reported number.

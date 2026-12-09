@@ -1,0 +1,54 @@
+---
+title: "1 · Why NLP is (still) hard"
+subtitle: "Tokens, meaning, scale, and the three failure modes you'll ship into production"
+---
+
+## The core difficulties
+
+NLP looks solved in 2026 — pretrained transformers get 90%+ on most benchmarks, LLMs write passable code, the state of the art moves monthly. But working NLP engineers know the field has three structural difficulties that don't go away with more parameters:
+
+### 1. Discrete symbols, continuous methods
+
+Words are discrete. Gradients are continuous. The mismatch is bridged by **token embeddings**: assign each discrete token a learnable vector in $\mathbb{R}^d$, operate on the vectors, pretend the discreteness wasn't an issue. This bridge works astonishingly well but has rough edges — out-of-vocabulary tokens, byte-pair edge cases, language-sensitive tokeniser behaviour that breaks on Yoruba or Finnish in ways English speakers never see.
+
+### 2. Meaning without a metric
+
+Images have pixels — a natural $L_2$ metric. Numerical features have Euclidean distance. **Text has no natural distance.** What does it mean for two sentences to be "close"? Lexical overlap (useless for paraphrase). Edit distance (useless for semantics). The modern answer — cosine similarity of embeddings from a pretrained encoder — works but encodes whatever the encoder was trained on, including its biases.
+
+### 3. Scale as a confound
+
+Modern NLP works because of scale: hundreds of billions of tokens pretraining, hundreds of millions to billions of parameters. This creates two problems:
+
+- **Reproducibility** is expensive. Research on a 70B-parameter model is reachable only to teams with multi-million-dollar compute budgets. Independent replications are rare.
+- **Benchmark leakage**. The internet is in the training data. Many "held-out" test sets were already seen during pretraining. Reported numbers are optimistic; genuinely novel tasks reveal lower actual capability.
+
+## The three failure modes production NLP ships
+
+1. **Tokenisation surprise.** The model handles "don't" fine but splits "shouldn't've" into four garbage tokens. Your evaluation data is in English; your users are in Hausa.
+
+2. **Domain shift.** The pretrained model knows Wikipedia, GitHub, Stack Overflow. Your users send medical reports, legal contracts, insurance claims. Zero-shot accuracy drops dramatically.
+
+3. **Prompt sensitivity.** With LLMs, performance on a task varies 10–30% across semantically equivalent prompts. "Honest" evaluation requires reporting mean + std across prompt variants, which almost no paper does.
+
+A working NLP engineer anticipates these. Every section of this course flags where to look for them.
+
+## A first encounter with tokenisation
+
+```python
+from transformers import AutoTokenizer
+
+tok = AutoTokenizer.from_pretrained("bert-base-uncased")
+
+print(tok("tokenisation is where it begins"))
+# {'input_ids': [101, 19204, 2065, 3508, 2003, 2073, 2009, 4269, 102], ...}
+
+# Inspect the pieces
+print(tok.convert_ids_to_tokens(tok("tokenisation is where it begins")["input_ids"]))
+# ['[CLS]', 'token', '##isation', 'is', 'where', 'it', 'begins', '[SEP]']
+```
+
+Notice: `"tokenisation"` was split into `"token" + "##isation"` — WordPiece sub-tokens. The `##` prefix marks continuation. This is the normal case. The abnormal case is when the splitting fragments a common word unrecognisably, which happens more in some languages than others.
+
+## Next
+
+→ [Lecture 2 · Classical NLP](02-classical-nlp.qmd)

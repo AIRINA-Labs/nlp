@@ -1,0 +1,61 @@
+---
+title: "Natural Language Processing"
+subtitle: "A course by AIRINA Labs — tokenization to transformers, honestly"
+author: "AIRINA Labs"
+date: last-modified
+listing:
+  - id: lectures-list
+    contents:
+      - lectures/*.qmd
+    type: table
+    fields: [title, subtitle]
+    sort: "filename"
+    sort-ui: false
+    filter-ui: false
+  - id: labs-list
+    contents:
+      - labs/*.qmd
+    type: table
+    fields: [title, subtitle]
+    sort: "filename"
+    sort-ui: false
+    filter-ui: false
+format:
+  html:
+    toc: false
+    page-layout: full
+---
+
+## What this course is
+
+NLP is where **discrete symbols, approximate meaning, and massive scale** meet. In the last five years it has been the field closest to looking like a solved problem (via pretrained transformers) and yet still the one where production systems quietly fail — on edge cases, multilingual inputs, domain shift, long context.
+
+This course covers the stack honestly: **tokenization** (where everything begins and where surprising failures happen), **classical NLP** (so you know what pretrained models replaced), **transformer architectures for text** (encoder-only, decoder-only, encoder–decoder), **fine-tuning and adaptation** (full FT vs LoRA vs instruction tuning), and **evaluation pitfalls** (benchmark gaming, memorisation, prompt sensitivity). Labs use Hugging Face Transformers.
+
+## How to use this site
+
+- **Lectures** cover the ideas, with snippets anchoring each concept.
+- **Labs** are Hugging Face notebooks. Shown statically in the scaffold; flip to `eval: true` locally when you have a GPU or can accept CPU wait times.
+- **Resources** collects canonical papers, HF docs, tokenisation references, and common benchmarks.
+
+## Lectures
+
+::: {#lectures-list}
+:::
+
+## Labs
+
+::: {#labs-list}
+:::
+
+## Where this fits
+
+One course from the [AIRINA Labs catalogue](https://airina-labs.github.io/courses/). Prerequisites:
+
+- [**Deep Learning**](https://airina-labs.github.io/deep-learning/) — attention and transformers are introduced there
+- [**Machine Learning**](https://airina-labs.github.io/machine-learning/) — classification, evaluation discipline
+
+Natural follow-ups:
+
+- [**MLOps**](https://airina-labs.github.io/mlops/) — serving LLMs adds its own pain (quantisation, context caching, batching)
+- [**TDA**](https://airina-labs.github.io/tda/) — topological features on token-trajectory geometry are an active research direction

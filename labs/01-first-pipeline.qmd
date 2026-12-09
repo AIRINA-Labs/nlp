@@ -1,0 +1,160 @@
+---
+title: "Lab 1 · First Hugging Face pipeline"
+subtitle: "Zero-shot classification → fine-tuning → evaluation, 120 lines"
+---
+
+## Goal
+
+Build a sentiment classifier three ways on the same dataset:
+
+1. **Baseline**: TF-IDF + logistic regression (the classical pipeline from Lecture 2).
+2. **Zero-shot**: use a pretrained DistilBERT without any fine-tuning.
+3. **Fine-tuned**: adapt DistilBERT to the dataset with 3 epochs of training.
+
+Compare accuracy and speed. The point: fine-tuning is worth it, but the free tiers (classical, zero-shot) are already strong baselines you should always beat.
+
+## 1. Setup
+
+```python
+import numpy as np
+import torch
+from datasets import load_dataset
+from transformers import AutoTokenizer, AutoModelForSequenceClassification, pipeline, TrainingArguments, Trainer
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import classification_report
+import evaluate
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+```
+
+## 2. Dataset
+
+Use the IMDB sentiment dataset — 25k train, 25k test, balanced binary.
+
+```python
+ds = load_dataset("imdb")
+train_texts = [x["text"] for x in ds["train"].select(range(5000))]      # subset for speed
+train_labels = [x["label"] for x in ds["train"].select(range(5000))]
+test_texts  = [x["text"] for x in ds["test"].select(range(2000))]
+test_labels = [x["label"] for x in ds["test"].select(range(2000))]
+```
+
+Start small; scale up once the pipeline works end-to-end.
+
+## 3. Baseline — TF-IDF + logistic regression
+
+```python
+classical = make_pipeline(
+    TfidfVectorizer(ngram_range=(1, 2), max_features=30_000, min_df=5),
+    LogisticRegression(max_iter=1000, C=4),
+)
+classical.fit(train_texts, train_labels)
+preds_classical = classical.predict(test_texts)
+print("--- Classical ---")
+print(classification_report(test_labels, preds_classical, digits=3))
+```
+
+Expected on this subset: ~87% accuracy.
+
+## 4. Zero-shot — pretrained DistilBERT, no training
+
+```python
+zs = pipeline(
+    "sentiment-analysis",
+    model="distilbert-base-uncased-finetuned-sst-2-english",
+    device=0 if device == "cuda" else -1,
+)
+
+preds_zs = []
+for i in range(0, len(test_texts), 32):
+    batch = test_texts[i:i+32]
+    # Truncate to model's max length
+    out = zs(batch, truncation=True, max_length=512)
+    preds_zs.extend([1 if o["label"] == "POSITIVE" else 0 for o in out])
+
+print("--- Zero-shot (SST-2 pretrained) ---")
+print(classification_report(test_labels, preds_zs, digits=3))
+```
+
+Expected: ~90%. The pretrained model has already seen sentiment data (SST-2), so it transfers well to IMDB.
+
+## 5. Fine-tune DistilBERT on IMDB
+
+```python
+model_name = "distilbert-base-uncased"
+tokenizer = AutoTokenizer.from_pretrained(model_name)
+
+def tokenize(batch):
+    return tokenizer(batch["text"], truncation=True, max_length=256, padding="max_length")
+
+train_ds = ds["train"].select(range(5000)).map(tokenize, batched=True)
+val_ds   = ds["test"].select(range(2000)).map(tokenize, batched=True)
+
+model = AutoModelForSequenceClassification.from_pretrained(model_name, num_labels=2)
+
+def compute_metrics(eval_pred):
+    logits, labels = eval_pred
+    preds = logits.argmax(axis=-1)
+    f1 = evaluate.load("f1")
+    acc = evaluate.load("accuracy")
+    return {
+        **acc.compute(predictions=preds, references=labels),
+        **f1.compute(predictions=preds, references=labels, average="binary"),
+    }
+
+args = TrainingArguments(
+    output_dir="./distilbert-imdb",
+    learning_rate=2e-5,
+    per_device_train_batch_size=16,
+    per_device_eval_batch_size=32,
+    num_train_epochs=2,
+    weight_decay=0.01,
+    eval_strategy="epoch",
+    save_strategy="no",
+    logging_steps=100,
+    fp16=device == "cuda",
+)
+
+trainer = Trainer(
+    model=model, args=args,
+    train_dataset=train_ds, eval_dataset=val_ds,
+    tokenizer=tokenizer, compute_metrics=compute_metrics,
+)
+trainer.train()
+```
+
+Takes ~15 minutes on a free Colab T4, ~1 hour on CPU (not recommended).
+
+## 6. Evaluate the fine-tuned model
+
+```python
+eval_out = trainer.evaluate()
+print("--- Fine-tuned ---")
+print(f"Accuracy: {eval_out['eval_accuracy']:.3f}")
+print(f"F1:       {eval_out['eval_f1']:.3f}")
+```
+
+Expected: ~92-94% accuracy.
+
+## 7. Summary table
+
+| Model | Accuracy | Train time | Inference speed |
+|---|---|---|---|
+| TF-IDF + LogReg | ~0.87 | 10s | Millions of docs/sec |
+| DistilBERT zero-shot | ~0.90 | 0 (uses pretrained) | ~50 docs/sec (CPU) |
+| DistilBERT fine-tuned | ~0.93 | ~15 min (GPU) | ~50 docs/sec (CPU) |
+
+Takeaways:
+
+- Classical is **1 accuracy point** behind zero-shot pretrained, **6 points** behind fine-tuned.
+- Classical is **>1000×** faster at inference.
+- Fine-tuning is where most of the quality gain lives, but zero-shot is the right starting point.
+
+## Try this
+
+- Scale `train_texts` from 5000 → 20000. How does fine-tuned accuracy change? At what point do returns diminish?
+- Swap `distilbert-base-uncased` for `roberta-base` (larger, slower). Is the gap worth 2× the compute?
+- Use **LoRA** (via `peft`) instead of full fine-tuning. Compare trainable parameter count, training time, accuracy.
+- Evaluate on a *different* dataset (Amazon reviews, Yelp reviews). Observe domain shift.

@@ -1,0 +1,70 @@
+---
+title: "5 · Evaluation and pitfalls"
+subtitle: "Why reported numbers are optimistic, and how to measure what you actually care about"
+---
+
+::: {.callout-warning}
+### Status
+Draft outline — expanding with case studies.
+:::
+
+## Benchmark gaming is the default
+
+A result on GLUE / SuperGLUE / MMLU is useful as a signal but not as a ground truth. Four reasons the numbers you read are optimistic:
+
+### 1. Benchmark leakage
+
+Many popular benchmarks are on GitHub and the open web. They end up in pretraining corpora without the model developers realising. A model scoring 95% on a benchmark it has memorised is uninformative.
+
+Mitigation: use held-out contemporary benchmarks (post-training-cutoff), or your own private evaluation set.
+
+### 2. Prompt sensitivity
+
+Reported LLM numbers often come from one prompt. Try 5 semantically equivalent prompts and the standard deviation can be 10-30 percentage points. The single number has no confidence interval attached.
+
+Mitigation: report mean + std across prompt variants, or use multi-prompt averaging in the evaluation.
+
+### 3. Selection bias in the writeup
+
+Authors tune on the held-out set (even "accidentally" via re-training with different seeds and picking the best). The reported number is the best of many attempts, not an unbiased estimate.
+
+Mitigation: a *final* test set used only once, after everything is frozen.
+
+### 4. Dataset artefacts
+
+Classical example: SNLI (Stanford Natural Language Inference). Models could achieve 67% accuracy using only the *hypothesis*, ignoring the premise — because hypothesis length and lexical cues correlated with the label. The benchmark didn't measure what it claimed to measure.
+
+Mitigation: ablation studies on inputs. If your model can score well on a degraded input, something is wrong.
+
+## Metrics that actually measure what you care about
+
+| Task | Default metric | Pitfall |
+|---|---|---|
+| Classification | F1 (not accuracy) on imbalanced data | ROC-AUC can be deceptive |
+| Translation | BLEU, chrF, COMET (COMET best) | BLEU penalises valid paraphrases |
+| Summarisation | ROUGE + human eval | ROUGE rewards lexical overlap, not quality |
+| Open generation | Human eval, model-as-judge (carefully) | No automatic metric is trustworthy |
+| QA | Exact match + F1 on span | EM is brittle to minor paraphrase |
+| Embedding quality | MTEB score + domain-specific retrieval | General benchmarks hide domain gaps |
+
+## LLM-as-judge
+
+For open generation, the state-of-the-art automatic metric in 2026 is "ask another LLM to judge". Works surprisingly well but requires discipline:
+
+- **Specify the rubric** (helpfulness, honesty, harmlessness, correctness).
+- **Blind the judge** to which system is which.
+- **Report inter-judge agreement** (correlate with human raters on a subset).
+- **Beware of biases**: LLM judges favour longer, more-formal responses and their own outputs.
+
+## The checklist for honest evaluation
+
+1. A test set the model has never seen (not during training, not during prompt tuning).
+2. Multiple prompt variants with their std reported.
+3. The right metric for the task — F1 not accuracy for imbalance, COMET not BLEU for translation.
+4. A degraded-input baseline (strip the premise, scramble words) to catch artefacts.
+5. Error analysis on at least 50 wrong predictions. Patterns, not just percentages.
+6. A confidence interval or bootstrap.
+
+## Return
+
+To [course home](../index.qmd) · or try [Lab 1 · First Hugging Face pipeline](../labs/01-first-pipeline.qmd)

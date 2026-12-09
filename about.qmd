@@ -1,0 +1,56 @@
+---
+title: "About this course"
+---
+
+## Scope and audience
+
+A graduate / professional course on **Natural Language Processing**, delivered open-access by [AIRINA Labs](https://airina-labs.github.io/AIRINA-Labs/). Sits downstream of the Deep Learning course and alongside MLOps.
+
+## Prerequisites
+
+| Topic | Level needed |
+|---|---|
+| Deep learning | Backprop, transformers — see our [DL course](https://airina-labs.github.io/deep-learning/) |
+| Python | Fluent, including virtual envs and HF ecosystem |
+| Linear algebra | Attention is linear algebra in disguise |
+
+## Software
+
+```bash
+pip install torch transformers datasets accelerate evaluate peft
+pip install matplotlib scikit-learn
+```
+
+CPU is enough for inference on the small models in Lab 1 (DistilBERT, 66M params). Fine-tuning benefits from a GPU — Colab T4 or local RTX works.
+
+## Why Hugging Face
+
+We use Hugging Face Transformers because:
+
+1. **One API, every pretrained model.** BERT, GPT, T5, Llama, Mistral, Qwen — all accessed the same way.
+2. **The `datasets` + `evaluate` + `peft` stack.** Fine-tuning, LoRA, benchmark evaluation are one-liners.
+3. **The hub.** Pretrained models and datasets are a `from_pretrained(...)` away.
+
+Alternatives (Fairseq, OpenNMT, raw PyTorch) exist but are rarely the right starting point in 2026.
+
+## Licence
+
+- Content: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Code: MIT
+
+## Citation
+
+```bibtex
+@misc{airina2026nlp,
+  title        = {Natural Language Processing},
+  author       = {{AIRINA Labs}},
+  year         = {2026},
+  howpublished = {\url{https://airina-labs.github.io/nlp/}}
+}
+```
+
+## Related
+
+- Sister sites: [Deep Learning](https://airina-labs.github.io/deep-learning/) · [Machine Learning](https://airina-labs.github.io/machine-learning/) · [MLOps](https://airina-labs.github.io/mlops/) · [TDA](https://airina-labs.github.io/tda/) · [Linear Algebra with Julia](https://airina-labs.github.io/linear-algebra-julia/) · [Numerical Analysis with Python](https://airina-labs.github.io/numerical-analysis-python/)
+- [Full catalogue](https://airina-labs.github.io/courses/)
+- [NLP PDF notes (FR + EN)](https://airina-labs.github.io/courses/applied/tal-nlp/)
