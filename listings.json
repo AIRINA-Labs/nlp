@@ -1,0 +1,13 @@
+[
+  {
+    "listing": "/index.html",
+    "items": [
+      "/lectures/01-why-nlp-is-hard.html",
+      "/lectures/02-classical-nlp.html",
+      "/lectures/03-transformers-nlp.html",
+      "/lectures/04-fine-tuning.html",
+      "/lectures/05-evaluation.html",
+      "/labs/01-first-pipeline.html"
+    ]
+  }
+]

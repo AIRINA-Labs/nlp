@@ -1,0 +1,33 @@
+/* AIRINA Labs — NLP course site · brand touches on cosmo */
+
+:root {
+  --airina-forest: #2D6A4F;
+  --airina-orange: #C97A1F;
+  --airina-cream:  #F2EBD3;
+  --nlp-terracotta: #B23A48;
+  --nlp-amber:      #E59500;
+}
+
+.navbar.bg-primary, .navbar-dark.bg-primary {
+  background-color: var(--nlp-terracotta) !important;
+}
+
+.quarto-section-identifier { display: none; }
+h2 {
+  border-left: 3px solid var(--nlp-terracotta);
+  padding-left: 0.6rem;
+  margin-top: 2.2rem;
+}
+
+.callout-note     { border-left-color: var(--nlp-terracotta); }
+.callout-warning  { border-left-color: var(--airina-orange); }
+.callout-important{ border-left-color: var(--nlp-amber); }
+.callout-tip      { border-left-color: var(--airina-forest); }
+
+#TOC a.active, #TOC a:hover { color: var(--nlp-terracotta); }
+.code-copy-button:hover { color: var(--nlp-amber); }
+
+.page-footer {
+  background: var(--airina-cream) !important;
+  font-family: system-ui, -apple-system, sans-serif;
+}
