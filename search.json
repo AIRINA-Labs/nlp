@@ -60,563 +60,13 @@
     ]
   },
   {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "About this course",
-    "section": "",
-    "text": "A graduate / professional course on Natural Language Processing, delivered open-access by AIRINA Labs. Sits downstream of the Deep Learning course and alongside MLOps.",
+    "objectID": "index.html#take-this-course-home",
+    "href": "index.html#take-this-course-home",
+    "title": "Natural Language Processing",
+    "section": "Take this course home",
+    "text": "Take this course home\n\nRepository. https://github.com/AIRINA-Labs/nlp — source for every lecture, lab, and figure. Licensed CC BY 4.0; remix freely with attribution.\nFull archive (.zip). nlp-main.zip — the complete course tree as a snapshot; read offline or fork locally.\nFix a bug / suggest a change. Open an issue, or click Edit this page in the top-right of any lecture to send a pull request.",
     "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#scope-and-audience",
-    "href": "about.html#scope-and-audience",
-    "title": "About this course",
-    "section": "",
-    "text": "A graduate / professional course on Natural Language Processing, delivered open-access by AIRINA Labs. Sits downstream of the Deep Learning course and alongside MLOps.",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#prerequisites",
-    "href": "about.html#prerequisites",
-    "title": "About this course",
-    "section": "Prerequisites",
-    "text": "Prerequisites\n\n\n\nTopic\nLevel needed\n\n\n\n\nDeep learning\nBackprop, transformers — see our DL course\n\n\nPython\nFluent, including virtual envs and HF ecosystem\n\n\nLinear algebra\nAttention is linear algebra in disguise",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#software",
-    "href": "about.html#software",
-    "title": "About this course",
-    "section": "Software",
-    "text": "Software\npip install torch transformers datasets accelerate evaluate peft\npip install matplotlib scikit-learn\nCPU is enough for inference on the small models in Lab 1 (DistilBERT, 66M params). Fine-tuning benefits from a GPU — Colab T4 or local RTX works.",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#why-hugging-face",
-    "href": "about.html#why-hugging-face",
-    "title": "About this course",
-    "section": "Why Hugging Face",
-    "text": "Why Hugging Face\nWe use Hugging Face Transformers because:\n\nOne API, every pretrained model. BERT, GPT, T5, Llama, Mistral, Qwen — all accessed the same way.\nThe datasets + evaluate + peft stack. Fine-tuning, LoRA, benchmark evaluation are one-liners.\nThe hub. Pretrained models and datasets are a from_pretrained(...) away.\n\nAlternatives (Fairseq, OpenNMT, raw PyTorch) exist but are rarely the right starting point in 2026.",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#licence",
-    "href": "about.html#licence",
-    "title": "About this course",
-    "section": "Licence",
-    "text": "Licence\n\nContent: CC BY 4.0\nCode: MIT",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#citation",
-    "href": "about.html#citation",
-    "title": "About this course",
-    "section": "Citation",
-    "text": "Citation\n@misc{airina2026nlp,\n  title        = {Natural Language Processing},\n  author       = {{AIRINA Labs}},\n  year         = {2026},\n  howpublished = {\\url{https://airina-labs.github.io/nlp/}}\n}",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#related",
-    "href": "about.html#related",
-    "title": "About this course",
-    "section": "Related",
-    "text": "Related\n\nSister sites: Deep Learning · Machine Learning · MLOps · TDA · Linear Algebra with Julia · Numerical Analysis with Python\nFull catalogue\nNLP PDF notes (FR + EN)",
-    "crumbs": [
-      "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "lectures/03-transformers-nlp.html",
-    "href": "lectures/03-transformers-nlp.html",
-    "title": "3 · Transformers for NLP",
-    "section": "",
-    "text": "WarningStatus\n\n\n\nDraft outline — full content and architecture diagrams to follow. For the attention mechanism itself, see DL course · Lecture 4.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/03-transformers-nlp.html#three-families-three-jobs",
-    "href": "lectures/03-transformers-nlp.html#three-families-three-jobs",
-    "title": "3 · Transformers for NLP",
-    "section": "Three families, three jobs",
-    "text": "Three families, three jobs\n\n\n\n\n\n\n\n\nFamily\nRepresentative\nWhat it does best\n\n\n\n\nEncoder-only\nBERT, RoBERTa, DistilBERT\nClassification, retrieval, embeddings\n\n\nDecoder-only\nGPT, Llama, Mistral, Qwen\nGeneration, instruction-following, chat\n\n\nEncoder–decoder\nT5, BART, FLAN-T5\nTranslation, summarisation, structured generation\n\n\n\nAll three use the same attention mechanism; they differ in how they combine it and what pretraining task they optimise.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/03-transformers-nlp.html#encoder-only-bert-style",
-    "href": "lectures/03-transformers-nlp.html#encoder-only-bert-style",
-    "title": "3 · Transformers for NLP",
-    "section": "Encoder-only (BERT-style)",
-    "text": "Encoder-only (BERT-style)\n\nPretraining: masked language modelling (predict 15% of tokens hidden behind [MASK]) + next-sentence prediction (BERT) or just MLM (RoBERTa).\nAttention: bidirectional — every token sees every other token.\nOutput: contextualised embeddings per token; [CLS] token’s embedding often used as sentence representation.\nUse: fine-tune the final layers (or the whole model) on your classification task.\n\nfrom transformers import AutoTokenizer, AutoModelForSequenceClassification\nmodel = AutoModelForSequenceClassification.from_pretrained(\n    \"distilbert-base-uncased\", num_labels=2\n)",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/03-transformers-nlp.html#decoder-only-gpt-style",
-    "href": "lectures/03-transformers-nlp.html#decoder-only-gpt-style",
-    "title": "3 · Transformers for NLP",
-    "section": "Decoder-only (GPT-style)",
-    "text": "Decoder-only (GPT-style)\n\nPretraining: next-token prediction (predict token t_{n+1} given t_1 \\dots t_n).\nAttention: causal — each token only sees previous tokens.\nOutput: next-token probability distribution.\nUse: zero-shot via prompting, few-shot via in-context examples, or fine-tune.\n\nThe modern LLMs (Llama, Mistral, Qwen) are all decoder-only. The design choice won because:\n\nCausal attention is a strictly simpler constraint.\nPretraining signal is dense (every position predicts the next).\nInstruction tuning on top gives chat.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/03-transformers-nlp.html#encoderdecoder-t5-style",
-    "href": "lectures/03-transformers-nlp.html#encoderdecoder-t5-style",
-    "title": "3 · Transformers for NLP",
-    "section": "Encoder–decoder (T5-style)",
-    "text": "Encoder–decoder (T5-style)\n\nPretraining: span corruption (mask spans, decoder re-generates them) or translation-like objectives.\nAttention: encoder sees input bidirectionally; decoder sees previous output tokens causally + the entire encoder output via cross-attention.\nUse: structured transformations — translate English → French, summarise article → one-paragraph summary, ask question → answer.\n\nT5’s trick was casting every NLP task as text-to-text. That unified interface is the ancestor of modern instruction-tuned LLMs.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/03-transformers-nlp.html#when-to-pick-which",
-    "href": "lectures/03-transformers-nlp.html#when-to-pick-which",
-    "title": "3 · Transformers for NLP",
-    "section": "When to pick which",
-    "text": "When to pick which\n\n“I have labelled text, predict a label”: encoder-only (BERT / DistilBERT / RoBERTa). Smaller, cheaper, often better.\n“I need to generate text”: decoder-only (Mistral-7B / Qwen / Llama). Choose a size that fits your latency budget.\n“I have structured input-output pairs”: encoder–decoder (FLAN-T5). Often more sample-efficient than fine-tuning a decoder-only.\n“I want to retrieve similar documents”: encoder-only sentence transformer (sentence-transformers/all-MiniLM-L6-v2 or BAAI/bge-small).",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/03-transformers-nlp.html#next",
-    "href": "lectures/03-transformers-nlp.html#next",
-    "title": "3 · Transformers for NLP",
-    "section": "Next",
-    "text": "Next\n→ Lecture 4 · Fine-tuning and adaptation",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html",
-    "href": "lectures/05-evaluation.html",
-    "title": "5 · Evaluation and pitfalls",
-    "section": "",
-    "text": "WarningStatus\n\n\n\nDraft outline — expanding with case studies.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Evaluation and pitfalls"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html#benchmark-gaming-is-the-default",
-    "href": "lectures/05-evaluation.html#benchmark-gaming-is-the-default",
-    "title": "5 · Evaluation and pitfalls",
-    "section": "Benchmark gaming is the default",
-    "text": "Benchmark gaming is the default\nA result on GLUE / SuperGLUE / MMLU is useful as a signal but not as a ground truth. Four reasons the numbers you read are optimistic:\n\n1. Benchmark leakage\nMany popular benchmarks are on GitHub and the open web. They end up in pretraining corpora without the model developers realising. A model scoring 95% on a benchmark it has memorised is uninformative.\nMitigation: use held-out contemporary benchmarks (post-training-cutoff), or your own private evaluation set.\n\n\n2. Prompt sensitivity\nReported LLM numbers often come from one prompt. Try 5 semantically equivalent prompts and the standard deviation can be 10-30 percentage points. The single number has no confidence interval attached.\nMitigation: report mean + std across prompt variants, or use multi-prompt averaging in the evaluation.\n\n\n3. Selection bias in the writeup\nAuthors tune on the held-out set (even “accidentally” via re-training with different seeds and picking the best). The reported number is the best of many attempts, not an unbiased estimate.\nMitigation: a final test set used only once, after everything is frozen.\n\n\n4. Dataset artefacts\nClassical example: SNLI (Stanford Natural Language Inference). Models could achieve 67% accuracy using only the hypothesis, ignoring the premise — because hypothesis length and lexical cues correlated with the label. The benchmark didn’t measure what it claimed to measure.\nMitigation: ablation studies on inputs. If your model can score well on a degraded input, something is wrong.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Evaluation and pitfalls"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html#metrics-that-actually-measure-what-you-care-about",
-    "href": "lectures/05-evaluation.html#metrics-that-actually-measure-what-you-care-about",
-    "title": "5 · Evaluation and pitfalls",
-    "section": "Metrics that actually measure what you care about",
-    "text": "Metrics that actually measure what you care about\n\n\n\n\n\n\n\n\nTask\nDefault metric\nPitfall\n\n\n\n\nClassification\nF1 (not accuracy) on imbalanced data\nROC-AUC can be deceptive\n\n\nTranslation\nBLEU, chrF, COMET (COMET best)\nBLEU penalises valid paraphrases\n\n\nSummarisation\nROUGE + human eval\nROUGE rewards lexical overlap, not quality\n\n\nOpen generation\nHuman eval, model-as-judge (carefully)\nNo automatic metric is trustworthy\n\n\nQA\nExact match + F1 on span\nEM is brittle to minor paraphrase\n\n\nEmbedding quality\nMTEB score + domain-specific retrieval\nGeneral benchmarks hide domain gaps",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Evaluation and pitfalls"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html#llm-as-judge",
-    "href": "lectures/05-evaluation.html#llm-as-judge",
-    "title": "5 · Evaluation and pitfalls",
-    "section": "LLM-as-judge",
-    "text": "LLM-as-judge\nFor open generation, the state-of-the-art automatic metric in 2026 is “ask another LLM to judge”. Works surprisingly well but requires discipline:\n\nSpecify the rubric (helpfulness, honesty, harmlessness, correctness).\nBlind the judge to which system is which.\nReport inter-judge agreement (correlate with human raters on a subset).\nBeware of biases: LLM judges favour longer, more-formal responses and their own outputs.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Evaluation and pitfalls"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html#the-checklist-for-honest-evaluation",
-    "href": "lectures/05-evaluation.html#the-checklist-for-honest-evaluation",
-    "title": "5 · Evaluation and pitfalls",
-    "section": "The checklist for honest evaluation",
-    "text": "The checklist for honest evaluation\n\nA test set the model has never seen (not during training, not during prompt tuning).\nMultiple prompt variants with their std reported.\nThe right metric for the task — F1 not accuracy for imbalance, COMET not BLEU for translation.\nA degraded-input baseline (strip the premise, scramble words) to catch artefacts.\nError analysis on at least 50 wrong predictions. Patterns, not just percentages.\nA confidence interval or bootstrap.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Evaluation and pitfalls"
-    ]
-  },
-  {
-    "objectID": "lectures/05-evaluation.html#return",
-    "href": "lectures/05-evaluation.html#return",
-    "title": "5 · Evaluation and pitfalls",
-    "section": "Return",
-    "text": "Return\nTo course home · or try Lab 1 · First Hugging Face pipeline",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "5 · Evaluation and pitfalls"
-    ]
-  },
-  {
-    "objectID": "lectures/01-why-nlp-is-hard.html",
-    "href": "lectures/01-why-nlp-is-hard.html",
-    "title": "1 · Why NLP is (still) hard",
-    "section": "",
-    "text": "NLP looks solved in 2026 — pretrained transformers get 90%+ on most benchmarks, LLMs write passable code, the state of the art moves monthly. But working NLP engineers know the field has three structural difficulties that don’t go away with more parameters:\n\n\nWords are discrete. Gradients are continuous. The mismatch is bridged by token embeddings: assign each discrete token a learnable vector in \\mathbb{R}^d, operate on the vectors, pretend the discreteness wasn’t an issue. This bridge works astonishingly well but has rough edges — out-of-vocabulary tokens, byte-pair edge cases, language-sensitive tokeniser behaviour that breaks on Yoruba or Finnish in ways English speakers never see.\n\n\n\nImages have pixels — a natural L_2 metric. Numerical features have Euclidean distance. Text has no natural distance. What does it mean for two sentences to be “close”? Lexical overlap (useless for paraphrase). Edit distance (useless for semantics). The modern answer — cosine similarity of embeddings from a pretrained encoder — works but encodes whatever the encoder was trained on, including its biases.\n\n\n\nModern NLP works because of scale: hundreds of billions of tokens pretraining, hundreds of millions to billions of parameters. This creates two problems:\n\nReproducibility is expensive. Research on a 70B-parameter model is reachable only to teams with multi-million-dollar compute budgets. Independent replications are rare.\nBenchmark leakage. The internet is in the training data. Many “held-out” test sets were already seen during pretraining. Reported numbers are optimistic; genuinely novel tasks reveal lower actual capability.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "1 · Why NLP is (still) hard"
-    ]
-  },
-  {
-    "objectID": "lectures/01-why-nlp-is-hard.html#the-core-difficulties",
-    "href": "lectures/01-why-nlp-is-hard.html#the-core-difficulties",
-    "title": "1 · Why NLP is (still) hard",
-    "section": "",
-    "text": "NLP looks solved in 2026 — pretrained transformers get 90%+ on most benchmarks, LLMs write passable code, the state of the art moves monthly. But working NLP engineers know the field has three structural difficulties that don’t go away with more parameters:\n\n\nWords are discrete. Gradients are continuous. The mismatch is bridged by token embeddings: assign each discrete token a learnable vector in \\mathbb{R}^d, operate on the vectors, pretend the discreteness wasn’t an issue. This bridge works astonishingly well but has rough edges — out-of-vocabulary tokens, byte-pair edge cases, language-sensitive tokeniser behaviour that breaks on Yoruba or Finnish in ways English speakers never see.\n\n\n\nImages have pixels — a natural L_2 metric. Numerical features have Euclidean distance. Text has no natural distance. What does it mean for two sentences to be “close”? Lexical overlap (useless for paraphrase). Edit distance (useless for semantics). The modern answer — cosine similarity of embeddings from a pretrained encoder — works but encodes whatever the encoder was trained on, including its biases.\n\n\n\nModern NLP works because of scale: hundreds of billions of tokens pretraining, hundreds of millions to billions of parameters. This creates two problems:\n\nReproducibility is expensive. Research on a 70B-parameter model is reachable only to teams with multi-million-dollar compute budgets. Independent replications are rare.\nBenchmark leakage. The internet is in the training data. Many “held-out” test sets were already seen during pretraining. Reported numbers are optimistic; genuinely novel tasks reveal lower actual capability.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "1 · Why NLP is (still) hard"
-    ]
-  },
-  {
-    "objectID": "lectures/01-why-nlp-is-hard.html#the-three-failure-modes-production-nlp-ships",
-    "href": "lectures/01-why-nlp-is-hard.html#the-three-failure-modes-production-nlp-ships",
-    "title": "1 · Why NLP is (still) hard",
-    "section": "The three failure modes production NLP ships",
-    "text": "The three failure modes production NLP ships\n\nTokenisation surprise. The model handles “don’t” fine but splits “shouldn’t’ve” into four garbage tokens. Your evaluation data is in English; your users are in Hausa.\nDomain shift. The pretrained model knows Wikipedia, GitHub, Stack Overflow. Your users send medical reports, legal contracts, insurance claims. Zero-shot accuracy drops dramatically.\nPrompt sensitivity. With LLMs, performance on a task varies 10–30% across semantically equivalent prompts. “Honest” evaluation requires reporting mean + std across prompt variants, which almost no paper does.\n\nA working NLP engineer anticipates these. Every section of this course flags where to look for them.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "1 · Why NLP is (still) hard"
-    ]
-  },
-  {
-    "objectID": "lectures/01-why-nlp-is-hard.html#a-first-encounter-with-tokenisation",
-    "href": "lectures/01-why-nlp-is-hard.html#a-first-encounter-with-tokenisation",
-    "title": "1 · Why NLP is (still) hard",
-    "section": "A first encounter with tokenisation",
-    "text": "A first encounter with tokenisation\nfrom transformers import AutoTokenizer\n\ntok = AutoTokenizer.from_pretrained(\"bert-base-uncased\")\n\nprint(tok(\"tokenisation is where it begins\"))\n# {'input_ids': [101, 19204, 2065, 3508, 2003, 2073, 2009, 4269, 102], ...}\n\n# Inspect the pieces\nprint(tok.convert_ids_to_tokens(tok(\"tokenisation is where it begins\")[\"input_ids\"]))\n# ['[CLS]', 'token', '##isation', 'is', 'where', 'it', 'begins', '[SEP]']\nNotice: \"tokenisation\" was split into \"token\" + \"##isation\" — WordPiece sub-tokens. The ## prefix marks continuation. This is the normal case. The abnormal case is when the splitting fragments a common word unrecognisably, which happens more in some languages than others.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "1 · Why NLP is (still) hard"
-    ]
-  },
-  {
-    "objectID": "lectures/01-why-nlp-is-hard.html#next",
-    "href": "lectures/01-why-nlp-is-hard.html#next",
-    "title": "1 · Why NLP is (still) hard",
-    "section": "Next",
-    "text": "Next\n→ Lecture 2 · Classical NLP",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "1 · Why NLP is (still) hard"
-    ]
-  },
-  {
-    "objectID": "lectures/02-classical-nlp.html",
-    "href": "lectures/02-classical-nlp.html",
-    "title": "2 · Classical NLP",
-    "section": "",
-    "text": "Before BERT (2018), serious NLP meant: tokenise with rules, extract bag-of-words or n-gram features, add hand-crafted indicators (POS tags, named entities, parse trees), train a linear classifier. That pipeline won every benchmark for years.\nModern pretrained models beat that pipeline on almost everything, but the classical stack is still worth knowing because:\n\nIt’s your baseline. A logistic regression on TF-IDF features reaches 0.85 ROC-AUC on many sentiment tasks. If your fine-tuned transformer gets 0.86, the complexity may not be justified.\nIt’s interpretable. Linear model + TF-IDF gives you one coefficient per word. Stakeholders understand this. Attribution methods for transformers are much weaker.\nIt’s cheap. A sklearn TF-IDF + LogReg pipeline fits in 5 seconds on a laptop. A fine-tuned DistilBERT takes 15 minutes on a GPU.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · Classical NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/02-classical-nlp.html#why-cover-the-classical-stack",
-    "href": "lectures/02-classical-nlp.html#why-cover-the-classical-stack",
-    "title": "2 · Classical NLP",
-    "section": "",
-    "text": "Before BERT (2018), serious NLP meant: tokenise with rules, extract bag-of-words or n-gram features, add hand-crafted indicators (POS tags, named entities, parse trees), train a linear classifier. That pipeline won every benchmark for years.\nModern pretrained models beat that pipeline on almost everything, but the classical stack is still worth knowing because:\n\nIt’s your baseline. A logistic regression on TF-IDF features reaches 0.85 ROC-AUC on many sentiment tasks. If your fine-tuned transformer gets 0.86, the complexity may not be justified.\nIt’s interpretable. Linear model + TF-IDF gives you one coefficient per word. Stakeholders understand this. Attribution methods for transformers are much weaker.\nIt’s cheap. A sklearn TF-IDF + LogReg pipeline fits in 5 seconds on a laptop. A fine-tuned DistilBERT takes 15 minutes on a GPU.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · Classical NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/02-classical-nlp.html#bag-of-words-and-tf-idf",
-    "href": "lectures/02-classical-nlp.html#bag-of-words-and-tf-idf",
-    "title": "2 · Classical NLP",
-    "section": "Bag of words and TF-IDF",
-    "text": "Bag of words and TF-IDF\nRepresent a document as a sparse vector counting word occurrences (BoW) or counting-with-inverse-document-weighting (TF-IDF):\n\n\\text{tf-idf}(w, d) = \\frac{\\#(w, d)}{|d|} \\cdot \\log\\frac{N}{n_w}.\n\nThe log-IDF downweights words that appear in many documents (“the”, “of”, “and”) and upweights discriminative words.\nfrom sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\n\npipe = make_pipeline(\n    TfidfVectorizer(ngram_range=(1, 2), max_features=50_000, min_df=5),\n    LogisticRegression(max_iter=1000, C=1.0),\n)\npipe.fit(X_train_texts, y_train)\nFive lines, 85%+ on most sentiment / topic-classification tasks. Still deployable in 2026.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · Classical NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/02-classical-nlp.html#word-embeddings-the-pre-transformer-breakthrough",
-    "href": "lectures/02-classical-nlp.html#word-embeddings-the-pre-transformer-breakthrough",
-    "title": "2 · Classical NLP",
-    "section": "Word embeddings (the pre-transformer breakthrough)",
-    "text": "Word embeddings (the pre-transformer breakthrough)\nWord2Vec (2013) and GloVe (2014) replaced sparse BoW vectors with dense, trainable embeddings — one 300-dimensional vector per word, learned from co-occurrence statistics. Famous property: \\vec{\\text{king}} - \\vec{\\text{man}} + \\vec{\\text{woman}} \\approx \\vec{\\text{queen}}.\nLegacy value: these embeddings still work for retrieval and clustering at zero inference cost. Loading pretrained GloVe takes a second; computing the cosine of two sentence embeddings takes microseconds. Compare that to running a transformer encoder.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · Classical NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/02-classical-nlp.html#named-entity-recognition-the-classical-way",
-    "href": "lectures/02-classical-nlp.html#named-entity-recognition-the-classical-way",
-    "title": "2 · Classical NLP",
-    "section": "Named Entity Recognition the classical way",
-    "text": "Named Entity Recognition the classical way\nA classic NLP task: identify spans of text that refer to people, places, organisations, dates. Classical pipelines used conditional random fields (CRFs) with feature templates — word identity, POS tag, prefix/suffix, orthography. Modern pipelines use transformer encoders fine-tuned on span-tagged data. The classical approach is:\n\n10× faster to train,\n100× cheaper to run,\n1-3 F1 points behind the transformer, in most settings.\n\nFor many real deployments (streaming logs, compliance filtering), this trade-off is right.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · Classical NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/02-classical-nlp.html#when-to-skip-classical-entirely",
-    "href": "lectures/02-classical-nlp.html#when-to-skip-classical-entirely",
-    "title": "2 · Classical NLP",
-    "section": "When to skip classical entirely",
-    "text": "When to skip classical entirely\n\nMultilingual, low-resource. Classical features need language-specific tokenisers; pretrained multilingual transformers don’t.\nOpen-ended generation. Classical models can’t generate fluent text. Use an LLM.\nCross-task transfer. Pretrained models transfer; classical models don’t.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · Classical NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/02-classical-nlp.html#next",
-    "href": "lectures/02-classical-nlp.html#next",
-    "title": "2 · Classical NLP",
-    "section": "Next",
-    "text": "Next\n→ Lecture 3 · Transformers for NLP",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "2 · Classical NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/04-fine-tuning.html",
-    "href": "lectures/04-fine-tuning.html",
-    "title": "4 · Fine-tuning and adaptation",
-    "section": "",
-    "text": "WarningStatus\n\n\n\nDraft outline — expanding each section.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Fine-tuning and adaptation"
-    ]
-  },
-  {
-    "objectID": "lectures/04-fine-tuning.html#the-spectrum-of-adaptation",
-    "href": "lectures/04-fine-tuning.html#the-spectrum-of-adaptation",
-    "title": "4 · Fine-tuning and adaptation",
-    "section": "The spectrum of adaptation",
-    "text": "The spectrum of adaptation\n\n\n\n\n\n\n\n\n\nTechnique\nParams updated\nGPU memory\nWhen to use\n\n\n\n\nPrompt engineering\n0\nInference only\n&lt;100 examples, quick validation\n\n\nIn-context learning (few-shot)\n0\nInference only\n&lt;10 labelled examples\n\n\nLoRA / PEFT\n~0.1-1% of base\nSmall\n100-10,000 examples, limited compute\n\n\nFull fine-tuning\n100%\nLarge\n&gt;10,000 examples, best accuracy, have the compute\n\n\nPretraining from scratch\n100%\nMassive\nNew language / domain, no pretrained option\n\n\n\nRule of thumb: start at the top of the ladder. Climb down only when the layer above hits a quality ceiling.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Fine-tuning and adaptation"
-    ]
-  },
-  {
-    "objectID": "lectures/04-fine-tuning.html#prompt-engineering-the-free-tier",
-    "href": "lectures/04-fine-tuning.html#prompt-engineering-the-free-tier",
-    "title": "4 · Fine-tuning and adaptation",
-    "section": "Prompt engineering (the free tier)",
-    "text": "Prompt engineering (the free tier)\nZero training; iterate on the prompt. Techniques that actually help:\n\nClear instruction: “Classify as positive, negative, or neutral. Return exactly one word.”\nFew-shot examples: show 3–5 input-output pairs in the prompt.\nChain-of-thought: ask for reasoning before the answer. Works on models &gt;~7B parameters.\nExplicit output format: JSON schema, delimiters, “answer within  tags.”\n\nDiminishing returns past ~500 tokens of prompt. If you’re writing 2000-token prompts, consider fine-tuning instead.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Fine-tuning and adaptation"
-    ]
-  },
-  {
-    "objectID": "lectures/04-fine-tuning.html#lora-and-the-peft-ecosystem",
-    "href": "lectures/04-fine-tuning.html#lora-and-the-peft-ecosystem",
-    "title": "4 · Fine-tuning and adaptation",
-    "section": "LoRA and the PEFT ecosystem",
-    "text": "LoRA and the PEFT ecosystem\nLow-Rank Adaptation: freeze the pretrained model; insert small trainable matrices A \\in \\mathbb{R}^{r \\times d}, B \\in \\mathbb{R}^{d \\times r} (rank r ≪ d) in attention layers. Train only A, B. Typical: r = 8 or 16, giving ~0.1% of total params trainable.\nfrom peft import LoraConfig, get_peft_model\n\nlora_cfg = LoraConfig(\n    r=16, lora_alpha=32, lora_dropout=0.05,\n    target_modules=[\"q_proj\", \"v_proj\"],   # which attention matrices to adapt\n    task_type=\"CAUSAL_LM\",\n)\nmodel = get_peft_model(base_model, lora_cfg)\nmodel.print_trainable_parameters()  # e.g. 0.3%\nBenefits:\n\nMemory: fits on a single consumer GPU for 7B-parameter models.\nPortability: adapter weights are ~10-100 MB; share them like fine-tunes.\nComposability: load multiple adapters, switch between tasks at inference.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Fine-tuning and adaptation"
-    ]
-  },
-  {
-    "objectID": "lectures/04-fine-tuning.html#full-fine-tuning",
-    "href": "lectures/04-fine-tuning.html#full-fine-tuning",
-    "title": "4 · Fine-tuning and adaptation",
-    "section": "Full fine-tuning",
-    "text": "Full fine-tuning\nStill the right choice when:\n\nYou have the compute (multi-GPU, A100/H100).\nYou have &gt;10k labelled examples.\nThe target task is sufficiently different from pretraining that LoRA hits a ceiling.\nYou own the resulting weights (for commercial reasons).\n\nUse the standard Trainer API from transformers:\nfrom transformers import TrainingArguments, Trainer\n\nargs = TrainingArguments(\n    output_dir=\"./runs/run-01\",\n    learning_rate=2e-5, per_device_train_batch_size=16,\n    num_train_epochs=3, weight_decay=0.01,\n    evaluation_strategy=\"epoch\", save_strategy=\"epoch\",\n    load_best_model_at_end=True, metric_for_best_model=\"f1\",\n    fp16=True,\n)\ntrainer = Trainer(model=model, args=args, train_dataset=train_ds, eval_dataset=val_ds)\ntrainer.train()",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Fine-tuning and adaptation"
-    ]
-  },
-  {
-    "objectID": "lectures/04-fine-tuning.html#instruction-tuning-specific-to-llms",
-    "href": "lectures/04-fine-tuning.html#instruction-tuning-specific-to-llms",
-    "title": "4 · Fine-tuning and adaptation",
-    "section": "Instruction tuning (specific to LLMs)",
-    "text": "Instruction tuning (specific to LLMs)\nFine-tune a base decoder-only model on (instruction, response) pairs. The result is a chat / instruction-following model (ChatGPT, Llama-2-Chat, Mistral-Instruct).\nModern recipes:\n\nSFT: supervised fine-tuning on demonstrations.\nDPO (Direct Preference Optimisation): train on pairs of (preferred, dispreferred) responses. Replaces the older RLHF pipeline for most practical purposes.\nRLHF: still used at frontier labs but complex (RL + reward model + base model).",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Fine-tuning and adaptation"
-    ]
-  },
-  {
-    "objectID": "lectures/04-fine-tuning.html#next",
-    "href": "lectures/04-fine-tuning.html#next",
-    "title": "4 · Fine-tuning and adaptation",
-    "section": "Next",
-    "text": "Next\n→ Lecture 5 · Evaluation and pitfalls",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "4 · Fine-tuning and adaptation"
-    ]
-  },
-  {
-    "objectID": "resources.html",
-    "href": "resources.html",
-    "title": "Resources",
-    "section": "",
-    "text": "Jurafsky, Martin, Speech and Language Processing (3rd ed. draft). Free: https://web.stanford.edu/~jurafsky/slp3/. The textbook.\nEisenstein, Introduction to Natural Language Processing (MIT Press, 2019). Modern survey.\nTunstall, von Werra, Wolf, Natural Language Processing with Transformers (O’Reilly, 2022). The Hugging Face book. Practical.",
-    "crumbs": [
-      "Overview",
-      "Resources"
-    ]
-  },
-  {
-    "objectID": "resources.html#canonical-references",
-    "href": "resources.html#canonical-references",
-    "title": "Resources",
-    "section": "",
-    "text": "Jurafsky, Martin, Speech and Language Processing (3rd ed. draft). Free: https://web.stanford.edu/~jurafsky/slp3/. The textbook.\nEisenstein, Introduction to Natural Language Processing (MIT Press, 2019). Modern survey.\nTunstall, von Werra, Wolf, Natural Language Processing with Transformers (O’Reilly, 2022). The Hugging Face book. Practical.",
-    "crumbs": [
-      "Overview",
-      "Resources"
-    ]
-  },
-  {
-    "objectID": "resources.html#foundational-papers",
-    "href": "resources.html#foundational-papers",
-    "title": "Resources",
-    "section": "Foundational papers",
-    "text": "Foundational papers\n\nVaswani et al. (2017) — Attention is All You Need\nDevlin et al. (2018) — BERT\nBrown et al. (2020) — GPT-3 and few-shot learning\nRaffel et al. (2019) — T5 (text-to-text framing)\nOuyang et al. (2022) — InstructGPT (RLHF pipeline)\nRafailov et al. (2023) — Direct Preference Optimisation (DPO)\nHu et al. (2021) — LoRA (low-rank adaptation)",
-    "crumbs": [
-      "Overview",
-      "Resources"
-    ]
-  },
-  {
-    "objectID": "resources.html#hugging-face-ecosystem",
-    "href": "resources.html#hugging-face-ecosystem",
-    "title": "Resources",
-    "section": "Hugging Face ecosystem",
-    "text": "Hugging Face ecosystem\n\n\n\n\n\n\n\nPackage\nRole\n\n\n\n\ntransformers\nModels, tokenizers, trainer\n\n\ndatasets\nDatasets with streaming, mapping, caching\n\n\nevaluate\nStandard metrics (BLEU, ROUGE, F1, accuracy, perplexity…)\n\n\npeft\nLoRA, prefix tuning, prompt tuning\n\n\naccelerate\nDistributed training, mixed precision\n\n\ntrl\nDPO, PPO, SFT for LLM training\n\n\nbitsandbytes\n8-bit and 4-bit quantisation\n\n\nsentence-transformers\nSentence embeddings for retrieval",
-    "crumbs": [
-      "Overview",
-      "Resources"
-    ]
-  },
-  {
-    "objectID": "resources.html#tokenisation-references",
-    "href": "resources.html#tokenisation-references",
-    "title": "Resources",
-    "section": "Tokenisation references",
-    "text": "Tokenisation references\n\nByte-Pair Encoding (BPE): Sennrich et al. (2015). Used in GPT family.\nWordPiece: Schuster, Nakajima (2012). Used in BERT.\nSentencePiece: Kudo (2018). Used in T5, Llama.\nTiktoken (OpenAI’s BPE): https://github.com/openai/tiktoken\n\nTokenisation differs across languages. Multilingual tokenisers (XLM-R, mBERT) handle this better than English-centric ones.",
-    "crumbs": [
-      "Overview",
-      "Resources"
-    ]
-  },
-  {
-    "objectID": "resources.html#benchmarks",
-    "href": "resources.html#benchmarks",
-    "title": "Resources",
-    "section": "Benchmarks",
-    "text": "Benchmarks\n\nGLUE / SuperGLUE — classical NLP benchmark suites, now largely saturated\nMMLU — multi-task multiple-choice, popular for LLMs\nHumanEval / MBPP — code generation\nMTEB — massive text embedding benchmark (for sentence embeddings)\nBIG-Bench Hard — reasoning-heavy LLM eval\nContamination-free eval: dynamic benchmarks (LiveBench, LMSYS Arena) attempt to avoid leakage",
-    "crumbs": [
-      "Overview",
-      "Resources"
-    ]
-  },
-  {
-    "objectID": "resources.html#related-airina-courses",
-    "href": "resources.html#related-airina-courses",
-    "title": "Resources",
-    "section": "Related AIRINA courses",
-    "text": "Related AIRINA courses\n\nDeep Learning — prereq\nMachine Learning — classical baselines\nMLOps — serving LLMs adds specific infra challenges\nTDA — topology on token-trajectory geometry is an active research direction",
-    "crumbs": [
-      "Overview",
-      "Resources"
-    ]
-  },
-  {
-    "objectID": "resources.html#suggested-exercise-sequence",
-    "href": "resources.html#suggested-exercise-sequence",
-    "title": "Resources",
-    "section": "Suggested exercise sequence",
-    "text": "Suggested exercise sequence\n\nReproduce Lab 1 on a non-English sentiment dataset (e.g. Amazon reviews in Spanish). Does the English-pretrained model still work zero-shot? Why / why not?\nFine-tune with LoRA (peft) instead of full FT. Compare quality, training time, memory.\nBuild a retrieval-augmented pipeline: use sentence-transformers to embed Wikipedia passages; answer questions by retrieving top-3 and feeding to an LLM.\nEvaluate three LLM prompts on the same task. Report mean + std. Compare to a single reported number.",
-    "crumbs": [
-      "Overview",
-      "Resources"
+      "Overview"
     ]
   },
   {
@@ -737,6 +187,588 @@
       "Overview",
       "Labs",
       "Lab 1 · First Hugging Face pipeline"
+    ]
+  },
+  {
+    "objectID": "resources.html",
+    "href": "resources.html",
+    "title": "Resources",
+    "section": "",
+    "text": "Jurafsky, Martin, Speech and Language Processing (3rd ed. draft). Free: https://web.stanford.edu/~jurafsky/slp3/. The textbook.\nEisenstein, Introduction to Natural Language Processing (MIT Press, 2019). Modern survey.\nTunstall, von Werra, Wolf, Natural Language Processing with Transformers (O’Reilly, 2022). The Hugging Face book. Practical.",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "resources.html#canonical-references",
+    "href": "resources.html#canonical-references",
+    "title": "Resources",
+    "section": "",
+    "text": "Jurafsky, Martin, Speech and Language Processing (3rd ed. draft). Free: https://web.stanford.edu/~jurafsky/slp3/. The textbook.\nEisenstein, Introduction to Natural Language Processing (MIT Press, 2019). Modern survey.\nTunstall, von Werra, Wolf, Natural Language Processing with Transformers (O’Reilly, 2022). The Hugging Face book. Practical.",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "resources.html#foundational-papers",
+    "href": "resources.html#foundational-papers",
+    "title": "Resources",
+    "section": "Foundational papers",
+    "text": "Foundational papers\n\nVaswani et al. (2017) — Attention is All You Need\nDevlin et al. (2018) — BERT\nBrown et al. (2020) — GPT-3 and few-shot learning\nRaffel et al. (2019) — T5 (text-to-text framing)\nOuyang et al. (2022) — InstructGPT (RLHF pipeline)\nRafailov et al. (2023) — Direct Preference Optimisation (DPO)\nHu et al. (2021) — LoRA (low-rank adaptation)",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "resources.html#hugging-face-ecosystem",
+    "href": "resources.html#hugging-face-ecosystem",
+    "title": "Resources",
+    "section": "Hugging Face ecosystem",
+    "text": "Hugging Face ecosystem\n\n\n\n\n\n\n\nPackage\nRole\n\n\n\n\ntransformers\nModels, tokenizers, trainer\n\n\ndatasets\nDatasets with streaming, mapping, caching\n\n\nevaluate\nStandard metrics (BLEU, ROUGE, F1, accuracy, perplexity…)\n\n\npeft\nLoRA, prefix tuning, prompt tuning\n\n\naccelerate\nDistributed training, mixed precision\n\n\ntrl\nDPO, PPO, SFT for LLM training\n\n\nbitsandbytes\n8-bit and 4-bit quantisation\n\n\nsentence-transformers\nSentence embeddings for retrieval",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "resources.html#tokenisation-references",
+    "href": "resources.html#tokenisation-references",
+    "title": "Resources",
+    "section": "Tokenisation references",
+    "text": "Tokenisation references\n\nByte-Pair Encoding (BPE): Sennrich et al. (2015). Used in GPT family.\nWordPiece: Schuster, Nakajima (2012). Used in BERT.\nSentencePiece: Kudo (2018). Used in T5, Llama.\nTiktoken (OpenAI’s BPE): https://github.com/openai/tiktoken\n\nTokenisation differs across languages. Multilingual tokenisers (XLM-R, mBERT) handle this better than English-centric ones.",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "resources.html#benchmarks",
+    "href": "resources.html#benchmarks",
+    "title": "Resources",
+    "section": "Benchmarks",
+    "text": "Benchmarks\n\nGLUE / SuperGLUE — classical NLP benchmark suites, now largely saturated\nMMLU — multi-task multiple-choice, popular for LLMs\nHumanEval / MBPP — code generation\nMTEB — massive text embedding benchmark (for sentence embeddings)\nBIG-Bench Hard — reasoning-heavy LLM eval\nContamination-free eval: dynamic benchmarks (LiveBench, LMSYS Arena) attempt to avoid leakage",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "resources.html#related-airina-courses",
+    "href": "resources.html#related-airina-courses",
+    "title": "Resources",
+    "section": "Related AIRINA courses",
+    "text": "Related AIRINA courses\n\nDeep Learning — prereq\nMachine Learning — classical baselines\nMLOps — serving LLMs adds specific infra challenges\nTDA — topology on token-trajectory geometry is an active research direction",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "resources.html#suggested-exercise-sequence",
+    "href": "resources.html#suggested-exercise-sequence",
+    "title": "Resources",
+    "section": "Suggested exercise sequence",
+    "text": "Suggested exercise sequence\n\nReproduce Lab 1 on a non-English sentiment dataset (e.g. Amazon reviews in Spanish). Does the English-pretrained model still work zero-shot? Why / why not?\nFine-tune with LoRA (peft) instead of full FT. Compare quality, training time, memory.\nBuild a retrieval-augmented pipeline: use sentence-transformers to embed Wikipedia passages; answer questions by retrieving top-3 and feeding to an LLM.\nEvaluate three LLM prompts on the same task. Report mean + std. Compare to a single reported number.",
+    "crumbs": [
+      "Overview",
+      "Resources"
+    ]
+  },
+  {
+    "objectID": "lectures/04-fine-tuning.html",
+    "href": "lectures/04-fine-tuning.html",
+    "title": "4 · Fine-tuning and adaptation",
+    "section": "",
+    "text": "WarningStatus\n\n\n\nDraft outline — expanding each section.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Fine-tuning and adaptation"
+    ]
+  },
+  {
+    "objectID": "lectures/04-fine-tuning.html#the-spectrum-of-adaptation",
+    "href": "lectures/04-fine-tuning.html#the-spectrum-of-adaptation",
+    "title": "4 · Fine-tuning and adaptation",
+    "section": "The spectrum of adaptation",
+    "text": "The spectrum of adaptation\n\n\n\n\n\n\n\n\n\nTechnique\nParams updated\nGPU memory\nWhen to use\n\n\n\n\nPrompt engineering\n0\nInference only\n&lt;100 examples, quick validation\n\n\nIn-context learning (few-shot)\n0\nInference only\n&lt;10 labelled examples\n\n\nLoRA / PEFT\n~0.1-1% of base\nSmall\n100-10,000 examples, limited compute\n\n\nFull fine-tuning\n100%\nLarge\n&gt;10,000 examples, best accuracy, have the compute\n\n\nPretraining from scratch\n100%\nMassive\nNew language / domain, no pretrained option\n\n\n\nRule of thumb: start at the top of the ladder. Climb down only when the layer above hits a quality ceiling.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Fine-tuning and adaptation"
+    ]
+  },
+  {
+    "objectID": "lectures/04-fine-tuning.html#prompt-engineering-the-free-tier",
+    "href": "lectures/04-fine-tuning.html#prompt-engineering-the-free-tier",
+    "title": "4 · Fine-tuning and adaptation",
+    "section": "Prompt engineering (the free tier)",
+    "text": "Prompt engineering (the free tier)\nZero training; iterate on the prompt. Techniques that actually help:\n\nClear instruction: “Classify as positive, negative, or neutral. Return exactly one word.”\nFew-shot examples: show 3–5 input-output pairs in the prompt.\nChain-of-thought: ask for reasoning before the answer. Works on models &gt;~7B parameters.\nExplicit output format: JSON schema, delimiters, “answer within  tags.”\n\nDiminishing returns past ~500 tokens of prompt. If you’re writing 2000-token prompts, consider fine-tuning instead.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Fine-tuning and adaptation"
+    ]
+  },
+  {
+    "objectID": "lectures/04-fine-tuning.html#lora-and-the-peft-ecosystem",
+    "href": "lectures/04-fine-tuning.html#lora-and-the-peft-ecosystem",
+    "title": "4 · Fine-tuning and adaptation",
+    "section": "LoRA and the PEFT ecosystem",
+    "text": "LoRA and the PEFT ecosystem\nLow-Rank Adaptation: freeze the pretrained model; insert small trainable matrices A \\in \\mathbb{R}^{r \\times d}, B \\in \\mathbb{R}^{d \\times r} (rank r ≪ d) in attention layers. Train only A, B. Typical: r = 8 or 16, giving ~0.1% of total params trainable.\nfrom peft import LoraConfig, get_peft_model\n\nlora_cfg = LoraConfig(\n    r=16, lora_alpha=32, lora_dropout=0.05,\n    target_modules=[\"q_proj\", \"v_proj\"],   # which attention matrices to adapt\n    task_type=\"CAUSAL_LM\",\n)\nmodel = get_peft_model(base_model, lora_cfg)\nmodel.print_trainable_parameters()  # e.g. 0.3%\nBenefits:\n\nMemory: fits on a single consumer GPU for 7B-parameter models.\nPortability: adapter weights are ~10-100 MB; share them like fine-tunes.\nComposability: load multiple adapters, switch between tasks at inference.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Fine-tuning and adaptation"
+    ]
+  },
+  {
+    "objectID": "lectures/04-fine-tuning.html#full-fine-tuning",
+    "href": "lectures/04-fine-tuning.html#full-fine-tuning",
+    "title": "4 · Fine-tuning and adaptation",
+    "section": "Full fine-tuning",
+    "text": "Full fine-tuning\nStill the right choice when:\n\nYou have the compute (multi-GPU, A100/H100).\nYou have &gt;10k labelled examples.\nThe target task is sufficiently different from pretraining that LoRA hits a ceiling.\nYou own the resulting weights (for commercial reasons).\n\nUse the standard Trainer API from transformers:\nfrom transformers import TrainingArguments, Trainer\n\nargs = TrainingArguments(\n    output_dir=\"./runs/run-01\",\n    learning_rate=2e-5, per_device_train_batch_size=16,\n    num_train_epochs=3, weight_decay=0.01,\n    evaluation_strategy=\"epoch\", save_strategy=\"epoch\",\n    load_best_model_at_end=True, metric_for_best_model=\"f1\",\n    fp16=True,\n)\ntrainer = Trainer(model=model, args=args, train_dataset=train_ds, eval_dataset=val_ds)\ntrainer.train()",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Fine-tuning and adaptation"
+    ]
+  },
+  {
+    "objectID": "lectures/04-fine-tuning.html#instruction-tuning-specific-to-llms",
+    "href": "lectures/04-fine-tuning.html#instruction-tuning-specific-to-llms",
+    "title": "4 · Fine-tuning and adaptation",
+    "section": "Instruction tuning (specific to LLMs)",
+    "text": "Instruction tuning (specific to LLMs)\nFine-tune a base decoder-only model on (instruction, response) pairs. The result is a chat / instruction-following model (ChatGPT, Llama-2-Chat, Mistral-Instruct).\nModern recipes:\n\nSFT: supervised fine-tuning on demonstrations.\nDPO (Direct Preference Optimisation): train on pairs of (preferred, dispreferred) responses. Replaces the older RLHF pipeline for most practical purposes.\nRLHF: still used at frontier labs but complex (RL + reward model + base model).",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Fine-tuning and adaptation"
+    ]
+  },
+  {
+    "objectID": "lectures/04-fine-tuning.html#next",
+    "href": "lectures/04-fine-tuning.html#next",
+    "title": "4 · Fine-tuning and adaptation",
+    "section": "Next",
+    "text": "Next\n→ Lecture 5 · Evaluation and pitfalls",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Fine-tuning and adaptation"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html",
+    "href": "lectures/02-classical-nlp.html",
+    "title": "2 · Classical NLP",
+    "section": "",
+    "text": "Before BERT (2018), serious NLP meant: tokenise with rules, extract bag-of-words or n-gram features, add hand-crafted indicators (POS tags, named entities, parse trees), train a linear classifier. That pipeline won every benchmark for years.\nModern pretrained models beat that pipeline on almost everything, but the classical stack is still worth knowing because:\n\nIt’s your baseline. A logistic regression on TF-IDF features reaches 0.85 ROC-AUC on many sentiment tasks. If your fine-tuned transformer gets 0.86, the complexity may not be justified.\nIt’s interpretable. Linear model + TF-IDF gives you one coefficient per word. Stakeholders understand this. Attribution methods for transformers are much weaker.\nIt’s cheap. A sklearn TF-IDF + LogReg pipeline fits in 5 seconds on a laptop. A fine-tuned DistilBERT takes 15 minutes on a GPU.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html#why-cover-the-classical-stack",
+    "href": "lectures/02-classical-nlp.html#why-cover-the-classical-stack",
+    "title": "2 · Classical NLP",
+    "section": "",
+    "text": "Before BERT (2018), serious NLP meant: tokenise with rules, extract bag-of-words or n-gram features, add hand-crafted indicators (POS tags, named entities, parse trees), train a linear classifier. That pipeline won every benchmark for years.\nModern pretrained models beat that pipeline on almost everything, but the classical stack is still worth knowing because:\n\nIt’s your baseline. A logistic regression on TF-IDF features reaches 0.85 ROC-AUC on many sentiment tasks. If your fine-tuned transformer gets 0.86, the complexity may not be justified.\nIt’s interpretable. Linear model + TF-IDF gives you one coefficient per word. Stakeholders understand this. Attribution methods for transformers are much weaker.\nIt’s cheap. A sklearn TF-IDF + LogReg pipeline fits in 5 seconds on a laptop. A fine-tuned DistilBERT takes 15 minutes on a GPU.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html#bag-of-words-and-tf-idf",
+    "href": "lectures/02-classical-nlp.html#bag-of-words-and-tf-idf",
+    "title": "2 · Classical NLP",
+    "section": "Bag of words and TF-IDF",
+    "text": "Bag of words and TF-IDF\nRepresent a document as a sparse vector counting word occurrences (BoW) or counting-with-inverse-document-weighting (TF-IDF):\n\n\\text{tf-idf}(w, d) = \\frac{\\#(w, d)}{|d|} \\cdot \\log\\frac{N}{n_w}.\n\nThe log-IDF downweights words that appear in many documents (“the”, “of”, “and”) and upweights discriminative words.\nfrom sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\n\npipe = make_pipeline(\n    TfidfVectorizer(ngram_range=(1, 2), max_features=50_000, min_df=5),\n    LogisticRegression(max_iter=1000, C=1.0),\n)\npipe.fit(X_train_texts, y_train)\nFive lines, 85%+ on most sentiment / topic-classification tasks. Still deployable in 2026.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html#word-embeddings-the-pre-transformer-breakthrough",
+    "href": "lectures/02-classical-nlp.html#word-embeddings-the-pre-transformer-breakthrough",
+    "title": "2 · Classical NLP",
+    "section": "Word embeddings (the pre-transformer breakthrough)",
+    "text": "Word embeddings (the pre-transformer breakthrough)\nWord2Vec (2013) and GloVe (2014) replaced sparse BoW vectors with dense, trainable embeddings — one 300-dimensional vector per word, learned from co-occurrence statistics. Famous property: \\vec{\\text{king}} - \\vec{\\text{man}} + \\vec{\\text{woman}} \\approx \\vec{\\text{queen}}.\nLegacy value: these embeddings still work for retrieval and clustering at zero inference cost. Loading pretrained GloVe takes a second; computing the cosine of two sentence embeddings takes microseconds. Compare that to running a transformer encoder.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html#named-entity-recognition-the-classical-way",
+    "href": "lectures/02-classical-nlp.html#named-entity-recognition-the-classical-way",
+    "title": "2 · Classical NLP",
+    "section": "Named Entity Recognition the classical way",
+    "text": "Named Entity Recognition the classical way\nA classic NLP task: identify spans of text that refer to people, places, organisations, dates. Classical pipelines used conditional random fields (CRFs) with feature templates — word identity, POS tag, prefix/suffix, orthography. Modern pipelines use transformer encoders fine-tuned on span-tagged data. The classical approach is:\n\n10× faster to train,\n100× cheaper to run,\n1-3 F1 points behind the transformer, in most settings.\n\nFor many real deployments (streaming logs, compliance filtering), this trade-off is right.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html#when-to-skip-classical-entirely",
+    "href": "lectures/02-classical-nlp.html#when-to-skip-classical-entirely",
+    "title": "2 · Classical NLP",
+    "section": "When to skip classical entirely",
+    "text": "When to skip classical entirely\n\nMultilingual, low-resource. Classical features need language-specific tokenisers; pretrained multilingual transformers don’t.\nOpen-ended generation. Classical models can’t generate fluent text. Use an LLM.\nCross-task transfer. Pretrained models transfer; classical models don’t.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html#next",
+    "href": "lectures/02-classical-nlp.html#next",
+    "title": "2 · Classical NLP",
+    "section": "Next",
+    "text": "Next\n→ Lecture 3 · Transformers for NLP",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/01-why-nlp-is-hard.html",
+    "href": "lectures/01-why-nlp-is-hard.html",
+    "title": "1 · Why NLP is (still) hard",
+    "section": "",
+    "text": "NLP looks solved in 2026 — pretrained transformers get 90%+ on most benchmarks, LLMs write passable code, the state of the art moves monthly. But working NLP engineers know the field has three structural difficulties that don’t go away with more parameters:\n\n\nWords are discrete. Gradients are continuous. The mismatch is bridged by token embeddings: assign each discrete token a learnable vector in \\mathbb{R}^d, operate on the vectors, pretend the discreteness wasn’t an issue. This bridge works astonishingly well but has rough edges — out-of-vocabulary tokens, byte-pair edge cases, language-sensitive tokeniser behaviour that breaks on Yoruba or Finnish in ways English speakers never see.\n\n\n\nImages have pixels — a natural L_2 metric. Numerical features have Euclidean distance. Text has no natural distance. What does it mean for two sentences to be “close”? Lexical overlap (useless for paraphrase). Edit distance (useless for semantics). The modern answer — cosine similarity of embeddings from a pretrained encoder — works but encodes whatever the encoder was trained on, including its biases.\n\n\n\nModern NLP works because of scale: hundreds of billions of tokens pretraining, hundreds of millions to billions of parameters. This creates two problems:\n\nReproducibility is expensive. Research on a 70B-parameter model is reachable only to teams with multi-million-dollar compute budgets. Independent replications are rare.\nBenchmark leakage. The internet is in the training data. Many “held-out” test sets were already seen during pretraining. Reported numbers are optimistic; genuinely novel tasks reveal lower actual capability.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · Why NLP is (still) hard"
+    ]
+  },
+  {
+    "objectID": "lectures/01-why-nlp-is-hard.html#the-core-difficulties",
+    "href": "lectures/01-why-nlp-is-hard.html#the-core-difficulties",
+    "title": "1 · Why NLP is (still) hard",
+    "section": "",
+    "text": "NLP looks solved in 2026 — pretrained transformers get 90%+ on most benchmarks, LLMs write passable code, the state of the art moves monthly. But working NLP engineers know the field has three structural difficulties that don’t go away with more parameters:\n\n\nWords are discrete. Gradients are continuous. The mismatch is bridged by token embeddings: assign each discrete token a learnable vector in \\mathbb{R}^d, operate on the vectors, pretend the discreteness wasn’t an issue. This bridge works astonishingly well but has rough edges — out-of-vocabulary tokens, byte-pair edge cases, language-sensitive tokeniser behaviour that breaks on Yoruba or Finnish in ways English speakers never see.\n\n\n\nImages have pixels — a natural L_2 metric. Numerical features have Euclidean distance. Text has no natural distance. What does it mean for two sentences to be “close”? Lexical overlap (useless for paraphrase). Edit distance (useless for semantics). The modern answer — cosine similarity of embeddings from a pretrained encoder — works but encodes whatever the encoder was trained on, including its biases.\n\n\n\nModern NLP works because of scale: hundreds of billions of tokens pretraining, hundreds of millions to billions of parameters. This creates two problems:\n\nReproducibility is expensive. Research on a 70B-parameter model is reachable only to teams with multi-million-dollar compute budgets. Independent replications are rare.\nBenchmark leakage. The internet is in the training data. Many “held-out” test sets were already seen during pretraining. Reported numbers are optimistic; genuinely novel tasks reveal lower actual capability.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · Why NLP is (still) hard"
+    ]
+  },
+  {
+    "objectID": "lectures/01-why-nlp-is-hard.html#the-three-failure-modes-production-nlp-ships",
+    "href": "lectures/01-why-nlp-is-hard.html#the-three-failure-modes-production-nlp-ships",
+    "title": "1 · Why NLP is (still) hard",
+    "section": "The three failure modes production NLP ships",
+    "text": "The three failure modes production NLP ships\n\nTokenisation surprise. The model handles “don’t” fine but splits “shouldn’t’ve” into four garbage tokens. Your evaluation data is in English; your users are in Hausa.\nDomain shift. The pretrained model knows Wikipedia, GitHub, Stack Overflow. Your users send medical reports, legal contracts, insurance claims. Zero-shot accuracy drops dramatically.\nPrompt sensitivity. With LLMs, performance on a task varies 10–30% across semantically equivalent prompts. “Honest” evaluation requires reporting mean + std across prompt variants, which almost no paper does.\n\nA working NLP engineer anticipates these. Every section of this course flags where to look for them.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · Why NLP is (still) hard"
+    ]
+  },
+  {
+    "objectID": "lectures/01-why-nlp-is-hard.html#a-first-encounter-with-tokenisation",
+    "href": "lectures/01-why-nlp-is-hard.html#a-first-encounter-with-tokenisation",
+    "title": "1 · Why NLP is (still) hard",
+    "section": "A first encounter with tokenisation",
+    "text": "A first encounter with tokenisation\nfrom transformers import AutoTokenizer\n\ntok = AutoTokenizer.from_pretrained(\"bert-base-uncased\")\n\nprint(tok(\"tokenisation is where it begins\"))\n# {'input_ids': [101, 19204, 2065, 3508, 2003, 2073, 2009, 4269, 102], ...}\n\n# Inspect the pieces\nprint(tok.convert_ids_to_tokens(tok(\"tokenisation is where it begins\")[\"input_ids\"]))\n# ['[CLS]', 'token', '##isation', 'is', 'where', 'it', 'begins', '[SEP]']\nNotice: \"tokenisation\" was split into \"token\" + \"##isation\" — WordPiece sub-tokens. The ## prefix marks continuation. This is the normal case. The abnormal case is when the splitting fragments a common word unrecognisably, which happens more in some languages than others.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · Why NLP is (still) hard"
+    ]
+  },
+  {
+    "objectID": "lectures/01-why-nlp-is-hard.html#next",
+    "href": "lectures/01-why-nlp-is-hard.html#next",
+    "title": "1 · Why NLP is (still) hard",
+    "section": "Next",
+    "text": "Next\n→ Lecture 2 · Classical NLP",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · Why NLP is (still) hard"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html",
+    "href": "lectures/05-evaluation.html",
+    "title": "5 · Evaluation and pitfalls",
+    "section": "",
+    "text": "WarningStatus\n\n\n\nDraft outline — expanding with case studies.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Evaluation and pitfalls"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html#benchmark-gaming-is-the-default",
+    "href": "lectures/05-evaluation.html#benchmark-gaming-is-the-default",
+    "title": "5 · Evaluation and pitfalls",
+    "section": "Benchmark gaming is the default",
+    "text": "Benchmark gaming is the default\nA result on GLUE / SuperGLUE / MMLU is useful as a signal but not as a ground truth. Four reasons the numbers you read are optimistic:\n\n1. Benchmark leakage\nMany popular benchmarks are on GitHub and the open web. They end up in pretraining corpora without the model developers realising. A model scoring 95% on a benchmark it has memorised is uninformative.\nMitigation: use held-out contemporary benchmarks (post-training-cutoff), or your own private evaluation set.\n\n\n2. Prompt sensitivity\nReported LLM numbers often come from one prompt. Try 5 semantically equivalent prompts and the standard deviation can be 10-30 percentage points. The single number has no confidence interval attached.\nMitigation: report mean + std across prompt variants, or use multi-prompt averaging in the evaluation.\n\n\n3. Selection bias in the writeup\nAuthors tune on the held-out set (even “accidentally” via re-training with different seeds and picking the best). The reported number is the best of many attempts, not an unbiased estimate.\nMitigation: a final test set used only once, after everything is frozen.\n\n\n4. Dataset artefacts\nClassical example: SNLI (Stanford Natural Language Inference). Models could achieve 67% accuracy using only the hypothesis, ignoring the premise — because hypothesis length and lexical cues correlated with the label. The benchmark didn’t measure what it claimed to measure.\nMitigation: ablation studies on inputs. If your model can score well on a degraded input, something is wrong.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Evaluation and pitfalls"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html#metrics-that-actually-measure-what-you-care-about",
+    "href": "lectures/05-evaluation.html#metrics-that-actually-measure-what-you-care-about",
+    "title": "5 · Evaluation and pitfalls",
+    "section": "Metrics that actually measure what you care about",
+    "text": "Metrics that actually measure what you care about\n\n\n\n\n\n\n\n\nTask\nDefault metric\nPitfall\n\n\n\n\nClassification\nF1 (not accuracy) on imbalanced data\nROC-AUC can be deceptive\n\n\nTranslation\nBLEU, chrF, COMET (COMET best)\nBLEU penalises valid paraphrases\n\n\nSummarisation\nROUGE + human eval\nROUGE rewards lexical overlap, not quality\n\n\nOpen generation\nHuman eval, model-as-judge (carefully)\nNo automatic metric is trustworthy\n\n\nQA\nExact match + F1 on span\nEM is brittle to minor paraphrase\n\n\nEmbedding quality\nMTEB score + domain-specific retrieval\nGeneral benchmarks hide domain gaps",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Evaluation and pitfalls"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html#llm-as-judge",
+    "href": "lectures/05-evaluation.html#llm-as-judge",
+    "title": "5 · Evaluation and pitfalls",
+    "section": "LLM-as-judge",
+    "text": "LLM-as-judge\nFor open generation, the state-of-the-art automatic metric in 2026 is “ask another LLM to judge”. Works surprisingly well but requires discipline:\n\nSpecify the rubric (helpfulness, honesty, harmlessness, correctness).\nBlind the judge to which system is which.\nReport inter-judge agreement (correlate with human raters on a subset).\nBeware of biases: LLM judges favour longer, more-formal responses and their own outputs.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Evaluation and pitfalls"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html#the-checklist-for-honest-evaluation",
+    "href": "lectures/05-evaluation.html#the-checklist-for-honest-evaluation",
+    "title": "5 · Evaluation and pitfalls",
+    "section": "The checklist for honest evaluation",
+    "text": "The checklist for honest evaluation\n\nA test set the model has never seen (not during training, not during prompt tuning).\nMultiple prompt variants with their std reported.\nThe right metric for the task — F1 not accuracy for imbalance, COMET not BLEU for translation.\nA degraded-input baseline (strip the premise, scramble words) to catch artefacts.\nError analysis on at least 50 wrong predictions. Patterns, not just percentages.\nA confidence interval or bootstrap.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Evaluation and pitfalls"
+    ]
+  },
+  {
+    "objectID": "lectures/05-evaluation.html#return",
+    "href": "lectures/05-evaluation.html#return",
+    "title": "5 · Evaluation and pitfalls",
+    "section": "Return",
+    "text": "Return\nTo course home · or try Lab 1 · First Hugging Face pipeline",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Evaluation and pitfalls"
+    ]
+  },
+  {
+    "objectID": "lectures/03-transformers-nlp.html",
+    "href": "lectures/03-transformers-nlp.html",
+    "title": "3 · Transformers for NLP",
+    "section": "",
+    "text": "WarningStatus\n\n\n\nDraft outline — full content and architecture diagrams to follow. For the attention mechanism itself, see DL course · Lecture 4.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Transformers for NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/03-transformers-nlp.html#three-families-three-jobs",
+    "href": "lectures/03-transformers-nlp.html#three-families-three-jobs",
+    "title": "3 · Transformers for NLP",
+    "section": "Three families, three jobs",
+    "text": "Three families, three jobs\n\n\n\n\n\n\n\n\nFamily\nRepresentative\nWhat it does best\n\n\n\n\nEncoder-only\nBERT, RoBERTa, DistilBERT\nClassification, retrieval, embeddings\n\n\nDecoder-only\nGPT, Llama, Mistral, Qwen\nGeneration, instruction-following, chat\n\n\nEncoder–decoder\nT5, BART, FLAN-T5\nTranslation, summarisation, structured generation\n\n\n\nAll three use the same attention mechanism; they differ in how they combine it and what pretraining task they optimise.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Transformers for NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/03-transformers-nlp.html#encoder-only-bert-style",
+    "href": "lectures/03-transformers-nlp.html#encoder-only-bert-style",
+    "title": "3 · Transformers for NLP",
+    "section": "Encoder-only (BERT-style)",
+    "text": "Encoder-only (BERT-style)\n\nPretraining: masked language modelling (predict 15% of tokens hidden behind [MASK]) + next-sentence prediction (BERT) or just MLM (RoBERTa).\nAttention: bidirectional — every token sees every other token.\nOutput: contextualised embeddings per token; [CLS] token’s embedding often used as sentence representation.\nUse: fine-tune the final layers (or the whole model) on your classification task.\n\nfrom transformers import AutoTokenizer, AutoModelForSequenceClassification\nmodel = AutoModelForSequenceClassification.from_pretrained(\n    \"distilbert-base-uncased\", num_labels=2\n)",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Transformers for NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/03-transformers-nlp.html#decoder-only-gpt-style",
+    "href": "lectures/03-transformers-nlp.html#decoder-only-gpt-style",
+    "title": "3 · Transformers for NLP",
+    "section": "Decoder-only (GPT-style)",
+    "text": "Decoder-only (GPT-style)\n\nPretraining: next-token prediction (predict token t_{n+1} given t_1 \\dots t_n).\nAttention: causal — each token only sees previous tokens.\nOutput: next-token probability distribution.\nUse: zero-shot via prompting, few-shot via in-context examples, or fine-tune.\n\nThe modern LLMs (Llama, Mistral, Qwen) are all decoder-only. The design choice won because:\n\nCausal attention is a strictly simpler constraint.\nPretraining signal is dense (every position predicts the next).\nInstruction tuning on top gives chat.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Transformers for NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/03-transformers-nlp.html#encoderdecoder-t5-style",
+    "href": "lectures/03-transformers-nlp.html#encoderdecoder-t5-style",
+    "title": "3 · Transformers for NLP",
+    "section": "Encoder–decoder (T5-style)",
+    "text": "Encoder–decoder (T5-style)\n\nPretraining: span corruption (mask spans, decoder re-generates them) or translation-like objectives.\nAttention: encoder sees input bidirectionally; decoder sees previous output tokens causally + the entire encoder output via cross-attention.\nUse: structured transformations — translate English → French, summarise article → one-paragraph summary, ask question → answer.\n\nT5’s trick was casting every NLP task as text-to-text. That unified interface is the ancestor of modern instruction-tuned LLMs.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Transformers for NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/03-transformers-nlp.html#when-to-pick-which",
+    "href": "lectures/03-transformers-nlp.html#when-to-pick-which",
+    "title": "3 · Transformers for NLP",
+    "section": "When to pick which",
+    "text": "When to pick which\n\n“I have labelled text, predict a label”: encoder-only (BERT / DistilBERT / RoBERTa). Smaller, cheaper, often better.\n“I need to generate text”: decoder-only (Mistral-7B / Qwen / Llama). Choose a size that fits your latency budget.\n“I have structured input-output pairs”: encoder–decoder (FLAN-T5). Often more sample-efficient than fine-tuning a decoder-only.\n“I want to retrieve similar documents”: encoder-only sentence transformer (sentence-transformers/all-MiniLM-L6-v2 or BAAI/bge-small).",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Transformers for NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/03-transformers-nlp.html#next",
+    "href": "lectures/03-transformers-nlp.html#next",
+    "title": "3 · Transformers for NLP",
+    "section": "Next",
+    "text": "Next\n→ Lecture 4 · Fine-tuning and adaptation",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Transformers for NLP"
+    ]
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About this course",
+    "section": "",
+    "text": "A graduate / professional course on Natural Language Processing, delivered open-access by AIRINA Labs. Sits downstream of the Deep Learning course and alongside MLOps.",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#scope-and-audience",
+    "href": "about.html#scope-and-audience",
+    "title": "About this course",
+    "section": "",
+    "text": "A graduate / professional course on Natural Language Processing, delivered open-access by AIRINA Labs. Sits downstream of the Deep Learning course and alongside MLOps.",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#prerequisites",
+    "href": "about.html#prerequisites",
+    "title": "About this course",
+    "section": "Prerequisites",
+    "text": "Prerequisites\n\n\n\nTopic\nLevel needed\n\n\n\n\nDeep learning\nBackprop, transformers — see our DL course\n\n\nPython\nFluent, including virtual envs and HF ecosystem\n\n\nLinear algebra\nAttention is linear algebra in disguise",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#software",
+    "href": "about.html#software",
+    "title": "About this course",
+    "section": "Software",
+    "text": "Software\npip install torch transformers datasets accelerate evaluate peft\npip install matplotlib scikit-learn\nCPU is enough for inference on the small models in Lab 1 (DistilBERT, 66M params). Fine-tuning benefits from a GPU — Colab T4 or local RTX works.",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#why-hugging-face",
+    "href": "about.html#why-hugging-face",
+    "title": "About this course",
+    "section": "Why Hugging Face",
+    "text": "Why Hugging Face\nWe use Hugging Face Transformers because:\n\nOne API, every pretrained model. BERT, GPT, T5, Llama, Mistral, Qwen — all accessed the same way.\nThe datasets + evaluate + peft stack. Fine-tuning, LoRA, benchmark evaluation are one-liners.\nThe hub. Pretrained models and datasets are a from_pretrained(...) away.\n\nAlternatives (Fairseq, OpenNMT, raw PyTorch) exist but are rarely the right starting point in 2026.",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#licence",
+    "href": "about.html#licence",
+    "title": "About this course",
+    "section": "Licence",
+    "text": "Licence\n\nContent: CC BY 4.0\nCode: MIT",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#citation",
+    "href": "about.html#citation",
+    "title": "About this course",
+    "section": "Citation",
+    "text": "Citation\n@misc{airina2026nlp,\n  title        = {Natural Language Processing},\n  author       = {{AIRINA Labs}},\n  year         = {2026},\n  howpublished = {\\url{https://airina-labs.github.io/nlp/}}\n}",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "about.html#related",
+    "href": "about.html#related",
+    "title": "About this course",
+    "section": "Related",
+    "text": "Related\n\nSister sites: Deep Learning · Machine Learning · MLOps · TDA · Linear Algebra with Julia · Numerical Analysis with Python\nFull catalogue\nNLP PDF notes (FR + EN)",
+    "crumbs": [
+      "Overview",
+      "About"
+    ]
+  },
+  {
+    "objectID": "exercises.html",
+    "href": "exercises.html",
+    "title": "Exercises",
+    "section": "",
+    "text": "The exercises are graded easy / medium / hard and tagged by lecture. Solutions sit behind an expandable Show solution fold — try to write yours down first. Items marked open have no single correct answer; a satisfactory response is graded on the quality of the argument, not a numeric match.",
+    "crumbs": [
+      "Overview",
+      "Exercises"
+    ]
+  },
+  {
+    "objectID": "exercises.html#the-bank",
+    "href": "exercises.html#the-bank",
+    "title": "Exercises",
+    "section": "The bank",
+    "text": "The bank\n\nExercise 01 · Lecture 1 — Why NLP is hard · medium · reasoning\nName three sources of ambiguity in natural language that make NLP fundamentally harder than, say, image classification. Give one example of each from everyday English.\n\n\nShow solution\n\n\nLexical ambiguity. A single word has multiple senses depending on context. “I went to the bank.” — financial institution or river edge? Word-sense disambiguation is a classical subproblem; modern LMs sidestep it by learning contextual embeddings but it’s never fully solved.\nSyntactic ambiguity. The same word sequence parses to different trees. “I saw the man with the telescope.” — am I using the telescope or is the man carrying one? Parse-tree alternatives correspond to different meanings; statistical parsers assign probabilities, exact disambiguation needs extralinguistic context.\nPragmatic / referential ambiguity. The literal meaning diverges from the intended one. “Can you pass the salt?” is a request, not a yes-or-no question. “The trophy didn’t fit in the suitcase because it was too big” — does it refer to the trophy or the suitcase (Winograd schema)? Resolving requires world knowledge, not just linguistic rules.\n\nWhat NLP doesn’t share with images. Images have a fixed input grid (one value per pixel); natural language has variable length, no canonical ordering, and infinite compositional structure. A 6-word sentence has 6! orderings of which perhaps 1\\% are grammatical — the constraints are semantic, not spatial.\n\n\n\nExercise 02 · Lecture 2 — Classical NLP · medium · definition\nDefine TF-IDF for a term t in document d drawn from a corpus of N documents. Why is IDF a better weighting than raw document frequency?\n\n\nShow solution\n\nLet \\text{tf}(t, d) be the term count of t in d (or its log-smoothed version 1 + \\log \\text{count}), and let \\text{df}(t) be the number of documents containing t. Then: \n\\text{idf}(t) = \\log \\frac{N}{\\text{df}(t)}, \\qquad \\text{tf-idf}(t, d) = \\text{tf}(t, d) \\cdot \\text{idf}(t).\n\nWhy IDF, not raw DF? Raw DF would say “a term in many documents is more important” — the opposite of what we want. Rare terms carry more information for distinguishing documents. \\log(N/\\text{df}) is 0 for a universal term and large for a rare term. The log dampens extreme ratios (a term in 1 document vs 10 isn’t a factor of 10 more important for ranking purposes).\nModern context. TF-IDF is still the baseline for information retrieval (BM25, a close relative, is the Lucene default). Dense retrieval with neural encoders (SBERT, ColBERT) outperforms TF-IDF on semantic queries but typically combines with BM25 for lexical queries where exact-match signal matters (e.g., codes, entity names). Hybrid retrieval is the current best practice.\n\n\n\nExercise 03 · Lecture 2 — Classical NLP · medium · calculation\nA bigram language model p(w_t | w_{t-1}) is estimated by maximum likelihood on a corpus. State the formula for the MLE estimate, and explain why Laplace / add-\\alpha smoothing is needed in practice.\n\n\nShow solution\n\nMLE: \n\\hat p_{\\text{MLE}}(w_t | w_{t-1}) = \\frac{\\text{count}(w_{t-1}, w_t)}{\\text{count}(w_{t-1})}.\n\nProblem. Zipf’s law guarantees that most bigrams in a held-out set never appeared in training. For those, MLE assigns probability exactly 0 — a single unseen bigram in a sentence zeros the entire sentence probability. This is catastrophic for perplexity evaluation and for generation.\nLaplace smoothing: \n\\hat p_{\\text{Laplace}}(w_t | w_{t-1}) = \\frac{\\text{count}(w_{t-1}, w_t) + \\alpha}{\\text{count}(w_{t-1}) + \\alpha \\cdot |V|}\n with \\alpha = 1 (original Laplace) or smaller \\alpha &lt; 1 (Lidstone). Guarantees every bigram gets probability at least \\alpha / (\\text{count}(w_{t-1}) + \\alpha|V|).\nBetter smoothing. Kneser–Ney (1995) uses the number of distinct previous contexts, not raw counts — works much better for out-of-vocabulary rates in natural text. Interpolation with lower-order models (unigram + backoff) further improves. Modern LMs skip smoothing entirely by never leaving probability zero via smooth neural parameterisation.\n\n\n\nExercise 04 · Lecture 3 — Transformers for NLP · medium · tokenization\nExplain the difference between word-level, character-level, and subword (BPE / WordPiece) tokenisation. Why is subword the current default for transformer LMs?\n\n\nShow solution\n\n\nWord-level. Each whitespace-separated token is a vocabulary entry. Vocabulary size ~10^5; large, sparse, and every misspelling / new word is UNK. Bad for morphologically rich languages (Finnish, Turkish) and for code.\nCharacter-level. Each character is a token. Vocabulary ~10^2. No UNK problem; handles any string. But sequence length explodes (10× word-level), attention compute quadratic, and the model must learn morphology from scratch.\nSubword (BPE, WordPiece, SentencePiece). Common words are single tokens (the, and); rare words split into subwords (unhappiness → un, happiness). Vocabulary \\sim 3 \\cdot 10^4 to 10^5. Best of both: bounded vocabulary, no UNK (any sequence decomposable into subwords, worst case to characters), reasonable sequence length.\n\nWhy subword won. Three factors: 1. Bounded vocabulary — training is tractable at |V| \\sim 50k; embedding matrix fits. 2. No UNKs — important for correctness on names, code, numbers. 3. Morphological generalisation — walk, walked, walking share the walk subword; information shared without hand-coded morphology.\nCaveats. Subword tokenisation is greedy / deterministic for a fixed vocabulary — the same sentence is always tokenised the same way; downstream performance can be surprisingly sensitive to vocabulary choice. Recent work (SentencePiece’s unigram LM, byte-level BPE) addresses this.\n\n\n\nExercise 05 · Lecture 3 — Transformers for NLP · hard · attention\nExplain what positional encoding does in a transformer and why it’s necessary. Compare learned positional embeddings against sinusoidal and rotary (RoPE).\n\n\nShow solution\n\nWhy positional encoding. Self-attention is permutation-equivariant: \\text{Attention}(\\pi Q, \\pi K, \\pi V) = \\pi \\cdot \\text{Attention}(Q, K, V) for any permutation \\pi. Without positional information, a transformer treats “the cat sat” and “sat the cat” identically. Positional encoding breaks the symmetry by adding (or multiplying by) position-dependent vectors to the token embeddings.\nVariants.\n\nSinusoidal (Vaswani et al. 2017). Fixed vectors: \\text{PE}(pos, 2i) = \\sin(pos / 10000^{2i/d}), \\text{PE}(pos, 2i+1) = \\cos(\\cdots). Added to embeddings. Pros: no learned parameters, extrapolates to longer sequences than seen in training (in theory). Cons: additive — the model has to learn to use position via linear combination.\nLearned absolute. Each position 0, \\ldots, L-1 has its own learned vector. Pros: adaptive, often performs slightly better in distribution. Cons: cannot generalise beyond max training length L.\nRotary position embedding (RoPE) (Su et al. 2021). Instead of adding a vector, rotate Q and K by a position-dependent angle; the dot product Q^\\top K then depends on relative position i - j naturally. Pros: better length extrapolation, attention explicitly depends on relative distance (what you want for language). Current default in LLaMA, GPT-NeoX, Mistral.\nALiBi (Press et al. 2022). Alternative that adds a linear bias to attention scores proportional to distance; cheaper, good extrapolation. Also used in modern LMs.\n\nTakeaway. The field has moved from additive absolute → relative/rotary, because language has translation-equivariant structure that rotary / ALiBi capture more directly.\n\n\n\nExercise 06 · Lecture 4 — Fine-tuning · medium · strategy\nFor a downstream NLP task with 1 000 labeled examples, you consider (a) full fine-tuning of BERT, (b) linear probing (frozen BERT + a classifier head), (c) LoRA fine-tuning. Compare the three on parameter count, compute cost, and expected performance.\n\n\nShow solution\n\n\n\n\n\n\n\n\n\n\n\nFull fine-tune\nLinear probing\nLoRA\n\n\n\n\nTrainable params\n~110 M (BERT-base)\n~768 × num_classes\n~1 M (LoRA rank r=8 on 24 attention layers)\n\n\nCompute per epoch\n1\\times baseline\n\\sim 0.1\\times (only forward pass + head grads)\n\\sim 0.3\\times\n\n\nMemory\nHighest (gradient buffers for all params)\nLowest\nModerate (frozen weights; only LoRA matrices gradient)\n\n\nExpected performance\nBest on average, risks overfitting on 1k examples\nFastest, works OK but leaves accuracy on the table\nWithin 1% of full fine-tune; much cheaper\n\n\n\nOn 1 000 examples specifically. Full fine-tune can overfit (110 M params, 1k examples is 10⁵ ratio — classic variance regime); regularisation needed. Linear probing is safest but ceiling-limited. LoRA (Hu et al. 2021) is the pragmatic sweet spot: few new parameters, often matches full FT, and critically, you can store the task-specific LoRA matrices (~a few MB) instead of a full fine-tuned model (~500 MB).\nModern practice (2024+). LoRA is standard for task adaptation of large models. For LLMs (&gt; 1B params), full fine-tune is rarely done — the compute cost is prohibitive and QLoRA (4-bit base + LoRA) with 1-2 GB of VRAM gets within percentage points of full fine-tune.\n\n\n\nExercise 07 · Lecture 4 — Fine-tuning · medium · practice\nName three distinct failure modes of fine-tuning a large pretrained LM on a small downstream dataset. For each, name one common fix.\n\n\nShow solution\n\n\nCatastrophic forgetting — the model loses capabilities it had before fine-tuning (e.g., fine-tuning a general LM on medical text makes it suddenly worse at code or math). Fix: continual training with interleaved rehearsal (mix original pretraining data into the FT batches), lower learning rate, or parameter-efficient methods (LoRA, adapters) that don’t modify the base weights.\nOverfitting to small data — train loss → 0, validation loss drifts up. Fix: early stopping, weight decay (\\lambda \\ge 0.01 for Adam), dropout on the classifier head, data augmentation (back-translation, EDA), or simply fewer epochs (1-3 for small tasks on large LMs).\nLearning rate too high — for a pretrained LM, the base weights are near-optimal; a “normal” lr of 10^{-3} destroys them in one step. Symptom: training loss spikes catastrophically early, then stagnates. Fix: use layer-wise lr decay (higher lr for the head, lower for the backbone), or just set the base lr much smaller than for training from scratch (2 \\cdot 10^{-5} for BERT is standard).\n\nBonus common bug. Mismatched tokenisation — using a different tokeniser for fine-tuning than for pretraining silently breaks everything: unlearned token IDs, broken subword alignment. Always use the paired tokeniser.\n\n\n\nExercise 08 · Lecture 5 — Evaluation · medium · metric choice\nFor each of the following tasks, name a widely-used evaluation metric and state what it fails to capture: (a) machine translation, (b) summarization, (c) question answering, (d) open-ended dialogue.\n\n\nShow solution\n\n\nMT — BLEU (Papineni et al. 2002). Overlap of n-grams against human reference translations. Fails to capture: paraphrase quality, fluency differences invisible to n-gram overlap, factual preservation. Modern: chrF++, COMET, BLEURT often preferred.\nSummarization — ROUGE (Lin 2004). Recall-oriented n-gram overlap. Fails to capture: factual correctness (a hallucinated summary with high lexical overlap gets high ROUGE), discourse coherence, abstractiveness. Modern: FEQA, QuestEval, BERTScore for semantic overlap, LM-based judges.\nQA — exact match / F1 on span-level answer. Fails to capture: equivalent answers with different wording (“Paris” vs “the city of Paris”), partial correctness on multi-fact answers, calibration of uncertainty. Modern: multi-reference evaluation, LM judges for free-form QA.\nOpen-ended dialogue — perplexity, BLEU vs references. Fail to capture: coherence, groundedness, appropriateness, helpfulness, safety. Modern: LM-as-judge (GPT-4 scoring), human preference ratings (RLHF), task-specific proxies (helpfulness score, hallucination rate).\n\nCommon thread. Automatic reference-based metrics correlate with human judgment at coarse granularity but diverge near the top of the distribution (where modern systems live). State-of-the-art evaluation now combines (a) reference-based metrics as baseline, (b) LM-based evaluators for semantic judgment, (c) human preferences for anything consequential. BLEU alone is no longer a sufficient MT metric; ROUGE alone is no longer a sufficient summarisation metric.\n\n\n\nExercise 09 · Lecture 5 — Evaluation · hard · benchmark critique\nName three widely-used NLP benchmarks (e.g., GLUE, SuperGLUE, MMLU) and identify one critique of each as a measure of “real” language-understanding capability.\n\n\nShow solution\n\n\nGLUE / SuperGLUE. Collection of classification and entailment tasks. Critique: saturated. By 2020, BERT-scale models matched or exceeded human performance on most GLUE tasks; SuperGLUE followed. Progress is now measured in fractional-percent gains on tasks where disagreement among human annotators is the noise floor. The benchmark stopped discriminating between state-of-the-art models, so leaderboard progress became a function of overfitting to the dev set rather than genuine capability.\nMMLU (Hendrycks et al. 2021). 57 multiple-choice subject exams. Critique: multiple-choice is a poor proxy for reasoning. A model can achieve high MMLU by surface-form pattern matching (“eliminate the clearly wrong option”) without genuinely solving the problem. LMs trained to game multiple-choice formats (e.g., answer-position biases) inflate scores without capability gains. Related: MMLU questions were scraped from the web, so some are in the pretraining data of modern LMs — contamination inflates reported scores.\nHELM (Liang et al. 2022) / BIG-bench. Hundreds of tasks across skills. Critique: too broad to be informative. A single aggregate score averages over tasks with completely different capability requirements. A model that’s great at math and bad at common sense gets the same mean as one that’s good at both; the aggregate hides the actionable signal. Also: construction biases (English-heavy, written-text-heavy, Western-knowledge-heavy).\n\nCommon failure mode. Benchmarks age fast: once a benchmark drives field attention, within 2-3 years top scores saturate, Goodhart kicks in (“the measure becomes the target and ceases to be a good measure”), and new benchmarks must be designed. The 2023-2026 trend: capability-specific benchmarks (HumanEval for code, MATH for competition math, GPQA for graduate-level science) that are hard to saturate and clearly tie to use cases.\n\n\n\nExercise 10 · Lecture 1 — Why NLP is hard · hard · multilingual\nWhy is NLP for low-resource languages harder than for English, beyond “there’s less data”? Name three structural reasons.\n\n\nShow solution\n\n\nScript and tokenisation. English has 26 letters + a well-understood tokeniser. Many low-resource languages (Ge’ez script, Thai with no word spacing, Vietnamese with diacritics, agglutinative morphology in Hausa) break naive subword tokenisation — the tokeniser might see a long morphological word as hundreds of random-looking subwords. Downstream models see much higher “effective sequence length” per semantic unit, hurting attention and throughput.\nEvaluation infrastructure. Reliable benchmarks for low-resource languages are scarce. Where they exist, they’re often translations of English benchmarks (loses native-language idiom), or have inconsistent annotation quality. You can train a model but you can’t easily tell if it’s any good.\nTransfer asymmetry. Multilingual models (XLM-R, mT5, Aya) transfer well from high-resource languages to typologically similar ones (German → Dutch) but poorly across typological distances (English → Yoruba). Even with modern multilingual LMs, performance on African languages is typically 20-40 points worse than on English.\n\nBonus fourth reason. Content moderation, bias auditing, and safety work is almost all done in English; low-resource languages ship with worse safety profiles, which further limits deployment — a feedback loop against investment in those languages.\nWhere the field is moving. Massively multilingual pretraining (Aya, SeamlessM4T, NLLB), better tokenisers (byte-level BPE, CANINE for character-level), and community efforts (Masakhane for African NLP, AI4Bharat for Indian languages) are chipping at the gap but it’s far from closed.\n\n\n\nExercise 11 · Lab 1 — First pipeline · easy · reproduction\nIn Lab 1 you train a simple text classifier. You use a bag-of-words baseline and get 75% accuracy; a BERT baseline gets 80%. Before concluding “BERT is better,” what should you check?\n\n\nShow solution\n\nFour things:\n\nError bars. 75% vs 80% on one train/test split with one random seed is not a statistically significant comparison. Repeat with 5+ seeds; compute standard error of the difference. If the 95% CI of (BERT − BoW) excludes 0, you have signal.\nVariance across datasets. A single dataset is one data point. Try 3 datasets of similar size; the gap should be robust, not dataset-specific.\nCompute-matched comparison. BERT at 80% might require 100× more compute than BoW at 75%. If you compute-match (same wall-clock training time) and BERT still wins, that’s a stronger claim. In practice, BoW + a well-tuned linear SVM is often within a few points of BERT on small classification tasks and is 100× cheaper to serve.\nError analysis. What does BERT get right that BoW doesn’t? If it’s genuinely semantic/compositional cases, that’s informative. If it’s just “better calibration on long documents,” a BoW + length feature might close the gap.\n\nThe honest conclusion. “BERT is 5 points better on this task on this split” — not “BERT is better.” With proper methodology, the lesson is often: BERT dominates on small-ish tasks with semantic structure; BoW competitive on tasks where surface features suffice; the right default depends on the compute budget and the deployment target.\n\n\n\nExercise 12 · Lecture 5 — Evaluation · open · outlook\nAs of 2024–2026, “LLM-as-judge” (using one LM to evaluate another) is increasingly common. Name two advantages and two concerns about this practice.\n\n\nShow solution (one defensible answer)\n\nAdvantages. 1. Scale. Human evaluation is expensive and slow; an LM judge can score 10⁶ outputs per day at pennies per sample. Enables iterating on prompts, decoding strategies, and fine-tuning recipes at a rate that would otherwise be infeasible. 2. Reproducibility. A fixed judge model + fixed prompt is a deterministic evaluator — different teams can reproduce the same score. Human evaluation has inter-rater disagreement; LM-as-judge trades that for a different kind of bias (the judge’s own biases) but makes the score reproducible.\nConcerns. 1. Bias and preferences of the judge. LM judges prefer their own outputs, longer responses regardless of quality, outputs with confident-sounding language, and outputs matching their training distribution. A judge that likes verbose answers scores a concise-but-correct answer low. Bias correction (shuffle order, blinding, multi-judge majority) helps but doesn’t eliminate. 2. Circular validation. When training a model using RLHF with an LM-generated reward signal, and then evaluating that model with an LM judge, you’re optimising against the same bias twice. If the judge prefers hallucinated-but-confident answers, the model learns to produce them; the evaluation says it’s great. Human spot-checks still essential as a sanity check.\nOperational guidance. Use LM-as-judge for rapid iteration during development; use human evaluation (with documented inter-rater reliability) for any consequential decision — model releases, safety claims, published benchmarks. Treat LM-judge scores as proxies, not ground truth.\n\n\n\nReturn to the course home.",
+    "crumbs": [
+      "Overview",
+      "Exercises"
     ]
   }
 ]
