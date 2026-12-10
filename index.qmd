@@ -59,3 +59,15 @@ Natural follow-ups:
 
 - [**MLOps**](https://airina-labs.github.io/mlops/) — serving LLMs adds its own pain (quantisation, context caching, batching)
 - [**TDA**](https://airina-labs.github.io/tda/) — topological features on token-trajectory geometry are an active research direction
+
+## Take this course home
+
+::: {.download-panel}
+
+**Repository.** <https://github.com/AIRINA-Labs/nlp> — source for every lecture, lab, and figure. Licensed CC BY 4.0; remix freely with attribution.
+
+**Full archive (.zip).** [`nlp-main.zip`](https://github.com/AIRINA-Labs/nlp/archive/refs/heads/main.zip) — the complete course tree as a snapshot; read offline or fork locally.
+
+**Fix a bug / suggest a change.** Open an [issue](https://github.com/AIRINA-Labs/nlp/issues/new), or click *Edit this page* in the top-right of any lecture to send a pull request.
+
+:::

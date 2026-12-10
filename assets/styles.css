@@ -1,33 +1,85 @@
-/* AIRINA Labs — NLP course site · brand touches on cosmo */
+/* AIRINA Labs — NLP · brand accents on top of cosmo
+   Family: Data science & ML · accent-dark: slate-navy (Family 4 NLP sibling)
+   Applied: 2026-12-10 · per TheHub-Profile/phaseA-palette-system.md
+   Supersedes pre-Phase-A nlp-terracotta palette; isolated red carried no systemic signal. */
 
 :root {
-  --airina-forest: #2D6A4F;
-  --airina-orange: #C97A1F;
-  --airina-cream:  #F2EBD3;
-  --nlp-terracotta: #B23A48;
-  --nlp-amber:      #E59500;
+  --airina-accent:  #2D3A56;   /* slate-navy — Family 4 NLP sibling */
+  --airina-warm:    #C76E3F;   /* copper — Family 4 warm */
+  --airina-neutral: #ECECEC;   /* bone — Family 4 neutral */
 }
 
+/* Brand the primary nav */
 .navbar.bg-primary, .navbar-dark.bg-primary {
-  background-color: var(--nlp-terracotta) !important;
+  background-color: var(--airina-accent) !important;
 }
 
+/* Section headers get a subtle left border in accent-dark */
 .quarto-section-identifier { display: none; }
 h2 {
-  border-left: 3px solid var(--nlp-terracotta);
+  border-left: 3px solid var(--airina-accent);
   padding-left: 0.6rem;
   margin-top: 2.2rem;
 }
 
-.callout-note     { border-left-color: var(--nlp-terracotta); }
-.callout-warning  { border-left-color: var(--airina-orange); }
-.callout-important{ border-left-color: var(--nlp-amber); }
-.callout-tip      { border-left-color: var(--airina-forest); }
+/* Callouts */
+.callout-note    { border-left-color: var(--airina-accent); }
+.callout-warning { border-left-color: var(--airina-warm); }
 
-#TOC a.active, #TOC a:hover { color: var(--nlp-terracotta); }
-.code-copy-button:hover { color: var(--nlp-amber); }
+/* Table of contents */
+#TOC a.active, #TOC a:hover { color: var(--airina-accent); }
 
+/* Code copy button on hover */
+.code-copy-button:hover { color: var(--airina-warm); }
+
+/* Footer */
 .page-footer {
-  background: var(--airina-cream) !important;
+  background: var(--airina-neutral) !important;
   font-family: system-ui, -apple-system, sans-serif;
 }
+
+/* Exercise bank (Phase C, 2026-12-10) */
+.exercise-card {
+  border-left: 3px solid var(--airina-accent);
+  background: #f8f9fa;
+  padding: 1rem 1.2rem;
+  margin: 1.2rem 0;
+  border-radius: 4px;
+}
+.exercise-card details {
+  margin-top: 0.8rem;
+  border-top: 1px dashed rgba(0, 0, 0, 0.1);
+  padding-top: 0.6rem;
+}
+.exercise-card summary {
+  cursor: pointer;
+  color: var(--airina-accent);
+  font-weight: 500;
+}
+.exercise-card summary:hover { color: var(--airina-warm); }
+.exercise-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  margin: 1.5rem 0;
+  padding: 0.8rem 1rem;
+  background: var(--airina-neutral);
+  border-radius: 4px;
+}
+.exercise-controls #exercise-count {
+  color: #495057;
+  font-size: 0.9rem;
+}
+
+/* Downloads panel (Phase B, 2026-12-10) */
+.download-panel {
+  border-left: 4px solid var(--airina-accent);
+  background: #f8f9fa;
+  padding: 1rem 1.2rem;
+  margin: 1.8rem 0 2rem 0;
+  border-radius: 4px;
+}
+.download-panel p { margin: 0.5rem 0; }
+.download-panel strong { color: var(--airina-accent); }
+.download-panel a { font-weight: 500; }

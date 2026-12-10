@@ -16,3 +16,5 @@ runs/
 *.pt
 *.safetensors
 .cache/
+
+**/*.quarto_ipynb

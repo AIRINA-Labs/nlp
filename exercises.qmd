@@ -1,0 +1,303 @@
+---
+title: "Exercises"
+subtitle: "A 12-item bank across the 5 lectures and the first-pipeline lab. Click *Random exercise* to draw one."
+author: "AIRINA Labs"
+date: last-modified
+---
+
+The exercises are graded **easy** / **medium** / **hard** and tagged by lecture. Solutions sit behind an expandable *Show solution* fold — try to write yours down first. Items marked **open** have no single correct answer; a satisfactory response is graded on the quality of the argument, not a numeric match.
+
+::: {.exercise-controls}
+<button id="exercise-shuffle" class="btn btn-primary">🎲 Random exercise</button>
+<button id="exercise-show-all" class="btn btn-outline-secondary">Show all</button>
+<span id="exercise-count"></span>
+:::
+
+## The bank
+
+::: {.exercise-card}
+
+**Exercise 01** · *Lecture 1 — Why NLP is hard · medium · reasoning*
+
+Name three sources of ambiguity in natural language that make NLP fundamentally harder than, say, image classification. Give one example of each from everyday English.
+
+<details>
+<summary>Show solution</summary>
+
+1. **Lexical ambiguity.** A single word has multiple senses depending on context. *"I went to the bank."* — financial institution or river edge? Word-sense disambiguation is a classical subproblem; modern LMs sidestep it by learning contextual embeddings but it's never fully solved.
+2. **Syntactic ambiguity.** The same word sequence parses to different trees. *"I saw the man with the telescope."* — am I using the telescope or is the man carrying one? Parse-tree alternatives correspond to different meanings; statistical parsers assign probabilities, exact disambiguation needs extralinguistic context.
+3. **Pragmatic / referential ambiguity.** The literal meaning diverges from the intended one. *"Can you pass the salt?"* is a request, not a yes-or-no question. *"The trophy didn't fit in the suitcase because it was too big"* — does *it* refer to the trophy or the suitcase (Winograd schema)? Resolving requires world knowledge, not just linguistic rules.
+
+**What NLP *doesn't* share with images.** Images have a fixed input grid (one value per pixel); natural language has variable length, no canonical ordering, and infinite compositional structure. A 6-word sentence has $6!$ orderings of which perhaps $1\%$ are grammatical — the constraints are semantic, not spatial.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 02** · *Lecture 2 — Classical NLP · medium · definition*
+
+Define TF-IDF for a term $t$ in document $d$ drawn from a corpus of $N$ documents. Why is IDF a *better* weighting than raw document frequency?
+
+<details>
+<summary>Show solution</summary>
+
+Let $\text{tf}(t, d)$ be the term count of $t$ in $d$ (or its log-smoothed version $1 + \log \text{count}$), and let $\text{df}(t)$ be the number of documents containing $t$. Then:
+$$
+\text{idf}(t) = \log \frac{N}{\text{df}(t)}, \qquad \text{tf-idf}(t, d) = \text{tf}(t, d) \cdot \text{idf}(t).
+$$
+
+**Why IDF, not raw DF?** Raw DF would say "a term in many documents is more important" — the opposite of what we want. Rare terms carry more information for distinguishing documents. $\log(N/\text{df})$ is $0$ for a universal term and large for a rare term. The log dampens extreme ratios (a term in 1 document vs 10 isn't a factor of 10 more important for ranking purposes).
+
+**Modern context.** TF-IDF is still the baseline for information retrieval (BM25, a close relative, is the Lucene default). Dense retrieval with neural encoders (SBERT, ColBERT) outperforms TF-IDF on semantic queries but typically combines with BM25 for lexical queries where exact-match signal matters (e.g., codes, entity names). Hybrid retrieval is the current best practice.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 03** · *Lecture 2 — Classical NLP · medium · calculation*
+
+A bigram language model $p(w_t | w_{t-1})$ is estimated by maximum likelihood on a corpus. State the formula for the MLE estimate, and explain why Laplace / add-$\alpha$ smoothing is needed in practice.
+
+<details>
+<summary>Show solution</summary>
+
+**MLE:**
+$$
+\hat p_{\text{MLE}}(w_t | w_{t-1}) = \frac{\text{count}(w_{t-1}, w_t)}{\text{count}(w_{t-1})}.
+$$
+
+**Problem.** Zipf's law guarantees that most bigrams in a held-out set *never appeared* in training. For those, MLE assigns probability exactly $0$ — a single unseen bigram in a sentence zeros the entire sentence probability. This is catastrophic for perplexity evaluation and for generation.
+
+**Laplace smoothing:**
+$$
+\hat p_{\text{Laplace}}(w_t | w_{t-1}) = \frac{\text{count}(w_{t-1}, w_t) + \alpha}{\text{count}(w_{t-1}) + \alpha \cdot |V|}
+$$
+with $\alpha = 1$ (original Laplace) or smaller $\alpha < 1$ (Lidstone). Guarantees every bigram gets probability at least $\alpha / (\text{count}(w_{t-1}) + \alpha|V|)$.
+
+**Better smoothing.** Kneser–Ney (1995) uses the number of *distinct* previous contexts, not raw counts — works much better for out-of-vocabulary rates in natural text. Interpolation with lower-order models (unigram + backoff) further improves. Modern LMs skip smoothing entirely by never leaving probability zero via smooth neural parameterisation.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 04** · *Lecture 3 — Transformers for NLP · medium · tokenization*
+
+Explain the difference between word-level, character-level, and subword (BPE / WordPiece) tokenisation. Why is subword the current default for transformer LMs?
+
+<details>
+<summary>Show solution</summary>
+
+- **Word-level.** Each whitespace-separated token is a vocabulary entry. Vocabulary size ~$10^5$; large, sparse, and every misspelling / new word is UNK. Bad for morphologically rich languages (Finnish, Turkish) and for code.
+- **Character-level.** Each character is a token. Vocabulary ~$10^2$. No UNK problem; handles any string. But sequence length explodes (10× word-level), attention compute quadratic, and the model must learn morphology from scratch.
+- **Subword (BPE, WordPiece, SentencePiece).** Common words are single tokens (`the`, `and`); rare words split into subwords (`unhappiness` → `un`, `happiness`). Vocabulary $\sim 3 \cdot 10^4$ to $10^5$. Best of both: bounded vocabulary, no UNK (any sequence decomposable into subwords, worst case to characters), reasonable sequence length.
+
+**Why subword won.** Three factors:
+1. *Bounded vocabulary* — training is tractable at $|V| \sim 50$k; embedding matrix fits.
+2. *No UNKs* — important for correctness on names, code, numbers.
+3. *Morphological generalisation* — `walk`, `walked`, `walking` share the `walk` subword; information shared without hand-coded morphology.
+
+**Caveats.** Subword tokenisation is *greedy / deterministic* for a fixed vocabulary — the same sentence is always tokenised the same way; downstream performance can be surprisingly sensitive to vocabulary choice. Recent work (SentencePiece's unigram LM, byte-level BPE) addresses this.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 05** · *Lecture 3 — Transformers for NLP · hard · attention*
+
+Explain what positional encoding does in a transformer and why it's necessary. Compare learned positional embeddings against sinusoidal and rotary (RoPE).
+
+<details>
+<summary>Show solution</summary>
+
+**Why positional encoding.** Self-attention is *permutation-equivariant*: $\text{Attention}(\pi Q, \pi K, \pi V) = \pi \cdot \text{Attention}(Q, K, V)$ for any permutation $\pi$. Without positional information, a transformer treats *"the cat sat"* and *"sat the cat"* identically. Positional encoding breaks the symmetry by adding (or multiplying by) position-dependent vectors to the token embeddings.
+
+**Variants.**
+
+- **Sinusoidal** (Vaswani et al. 2017). Fixed vectors: $\text{PE}(pos, 2i) = \sin(pos / 10000^{2i/d})$, $\text{PE}(pos, 2i+1) = \cos(\cdots)$. Added to embeddings. Pros: no learned parameters, extrapolates to longer sequences than seen in training (in theory). Cons: additive — the model has to learn to use position via linear combination.
+- **Learned absolute.** Each position $0, \ldots, L-1$ has its own learned vector. Pros: adaptive, often performs slightly better in distribution. Cons: cannot generalise beyond max training length $L$.
+- **Rotary position embedding (RoPE)** (Su et al. 2021). Instead of adding a vector, rotate $Q$ and $K$ by a position-dependent angle; the dot product $Q^\top K$ then depends on *relative* position $i - j$ naturally. Pros: better length extrapolation, attention explicitly depends on relative distance (what you want for language). Current default in LLaMA, GPT-NeoX, Mistral.
+- **ALiBi** (Press et al. 2022). Alternative that adds a linear bias to attention scores proportional to distance; cheaper, good extrapolation. Also used in modern LMs.
+
+**Takeaway.** The field has moved from additive absolute → relative/rotary, because language has translation-equivariant structure that rotary / ALiBi capture more directly.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 06** · *Lecture 4 — Fine-tuning · medium · strategy*
+
+For a downstream NLP task with 1 000 labeled examples, you consider (a) full fine-tuning of BERT, (b) linear probing (frozen BERT + a classifier head), (c) LoRA fine-tuning. Compare the three on parameter count, compute cost, and expected performance.
+
+<details>
+<summary>Show solution</summary>
+
+| | Full fine-tune | Linear probing | LoRA |
+|---|---|---|---|
+| **Trainable params** | ~110 M (BERT-base) | ~768 × num_classes | ~1 M (LoRA rank $r=8$ on 24 attention layers) |
+| **Compute per epoch** | $1\times$ baseline | $\sim 0.1\times$ (only forward pass + head grads) | $\sim 0.3\times$ |
+| **Memory** | Highest (gradient buffers for all params) | Lowest | Moderate (frozen weights; only LoRA matrices gradient) |
+| **Expected performance** | Best on average, risks overfitting on 1k examples | Fastest, works OK but leaves accuracy on the table | Within 1% of full fine-tune; much cheaper |
+
+**On 1 000 examples specifically.** Full fine-tune can overfit (110 M params, 1k examples is 10⁵ ratio — classic variance regime); regularisation needed. Linear probing is safest but ceiling-limited. LoRA (Hu et al. 2021) is the pragmatic sweet spot: few new parameters, often matches full FT, and critically, you can store the task-specific LoRA matrices (~a few MB) instead of a full fine-tuned model (~500 MB).
+
+**Modern practice (2024+).** LoRA is standard for task adaptation of large models. For LLMs ($> 1$B params), full fine-tune is rarely done — the compute cost is prohibitive and QLoRA (4-bit base + LoRA) with 1-2 GB of VRAM gets within percentage points of full fine-tune.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 07** · *Lecture 4 — Fine-tuning · medium · practice*
+
+Name three distinct failure modes of fine-tuning a large pretrained LM on a small downstream dataset. For each, name one common fix.
+
+<details>
+<summary>Show solution</summary>
+
+1. **Catastrophic forgetting** — the model loses capabilities it had before fine-tuning (e.g., fine-tuning a general LM on medical text makes it suddenly worse at code or math). Fix: *continual training* with interleaved rehearsal (mix original pretraining data into the FT batches), lower learning rate, or parameter-efficient methods (LoRA, adapters) that *don't modify* the base weights.
+2. **Overfitting to small data** — train loss → 0, validation loss drifts up. Fix: early stopping, weight decay ($\lambda \ge 0.01$ for Adam), dropout on the classifier head, data augmentation (back-translation, EDA), or simply fewer epochs (1-3 for small tasks on large LMs).
+3. **Learning rate too high** — for a pretrained LM, the base weights are near-optimal; a "normal" lr of $10^{-3}$ destroys them in one step. Symptom: training loss spikes catastrophically early, then stagnates. Fix: use layer-wise lr decay (higher lr for the head, lower for the backbone), or just set the base lr much smaller than for training from scratch ($2 \cdot 10^{-5}$ for BERT is standard).
+
+**Bonus common bug.** Mismatched tokenisation — using a different tokeniser for fine-tuning than for pretraining silently breaks everything: unlearned token IDs, broken subword alignment. Always use the paired tokeniser.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 08** · *Lecture 5 — Evaluation · medium · metric choice*
+
+For each of the following tasks, name a widely-used evaluation metric and state what it fails to capture: (a) machine translation, (b) summarization, (c) question answering, (d) open-ended dialogue.
+
+<details>
+<summary>Show solution</summary>
+
+(a) **MT — BLEU** (Papineni et al. 2002). Overlap of $n$-grams against human reference translations. Fails to capture: paraphrase quality, fluency differences invisible to $n$-gram overlap, factual preservation. Modern: chrF++, COMET, BLEURT often preferred.
+
+(b) **Summarization — ROUGE** (Lin 2004). Recall-oriented $n$-gram overlap. Fails to capture: factual correctness (a hallucinated summary with high lexical overlap gets high ROUGE), discourse coherence, abstractiveness. Modern: FEQA, QuestEval, BERTScore for semantic overlap, LM-based judges.
+
+(c) **QA — exact match / F1** on span-level answer. Fails to capture: equivalent answers with different wording ("Paris" vs "the city of Paris"), partial correctness on multi-fact answers, calibration of uncertainty. Modern: multi-reference evaluation, LM judges for free-form QA.
+
+(d) **Open-ended dialogue — perplexity, BLEU vs references**. Fail to capture: coherence, groundedness, appropriateness, helpfulness, safety. Modern: LM-as-judge (GPT-4 scoring), human preference ratings (RLHF), task-specific proxies (helpfulness score, hallucination rate).
+
+**Common thread.** Automatic reference-based metrics correlate with human judgment at coarse granularity but *diverge* near the top of the distribution (where modern systems live). State-of-the-art evaluation now combines (a) reference-based metrics as baseline, (b) LM-based evaluators for semantic judgment, (c) human preferences for anything consequential. BLEU alone is no longer a sufficient MT metric; ROUGE alone is no longer a sufficient summarisation metric.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 09** · *Lecture 5 — Evaluation · hard · benchmark critique*
+
+Name three widely-used NLP benchmarks (e.g., GLUE, SuperGLUE, MMLU) and identify one critique of each as a measure of "real" language-understanding capability.
+
+<details>
+<summary>Show solution</summary>
+
+1. **GLUE / SuperGLUE.** Collection of classification and entailment tasks. Critique: *saturated.* By 2020, BERT-scale models matched or exceeded human performance on most GLUE tasks; SuperGLUE followed. Progress is now measured in fractional-percent gains on tasks where disagreement among human annotators is the noise floor. The benchmark stopped discriminating between state-of-the-art models, so leaderboard progress became a function of overfitting to the dev set rather than genuine capability.
+2. **MMLU** (Hendrycks et al. 2021). 57 multiple-choice subject exams. Critique: *multiple-choice is a poor proxy for reasoning.* A model can achieve high MMLU by surface-form pattern matching ("eliminate the clearly wrong option") without genuinely solving the problem. LMs trained to game multiple-choice formats (e.g., answer-position biases) inflate scores without capability gains. Related: MMLU questions were scraped from the web, so some are in the pretraining data of modern LMs — *contamination* inflates reported scores.
+3. **HELM** (Liang et al. 2022) / **BIG-bench**. Hundreds of tasks across skills. Critique: *too broad to be informative.* A single aggregate score averages over tasks with completely different capability requirements. A model that's great at math and bad at common sense gets the same mean as one that's good at both; the aggregate hides the actionable signal. Also: construction biases (English-heavy, written-text-heavy, Western-knowledge-heavy).
+
+**Common failure mode.** Benchmarks age fast: once a benchmark drives field attention, within 2-3 years top scores saturate, Goodhart kicks in ("the measure becomes the target and ceases to be a good measure"), and new benchmarks must be designed. The 2023-2026 trend: capability-specific benchmarks (HumanEval for code, MATH for competition math, GPQA for graduate-level science) that are hard to saturate and clearly tie to use cases.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 10** · *Lecture 1 — Why NLP is hard · hard · multilingual*
+
+Why is NLP for low-resource languages harder than for English, beyond "there's less data"? Name three structural reasons.
+
+<details>
+<summary>Show solution</summary>
+
+1. **Script and tokenisation.** English has 26 letters + a well-understood tokeniser. Many low-resource languages (Ge'ez script, Thai with no word spacing, Vietnamese with diacritics, agglutinative morphology in Hausa) break naive subword tokenisation — the tokeniser might see a long morphological word as hundreds of random-looking subwords. Downstream models see much higher "effective sequence length" per semantic unit, hurting attention and throughput.
+2. **Evaluation infrastructure.** Reliable benchmarks for low-resource languages are scarce. Where they exist, they're often translations of English benchmarks (loses native-language idiom), or have inconsistent annotation quality. You can train a model but you can't easily tell if it's any good.
+3. **Transfer asymmetry.** Multilingual models (XLM-R, mT5, Aya) transfer well from high-resource languages to typologically similar ones (German → Dutch) but poorly across typological distances (English → Yoruba). Even with modern multilingual LMs, performance on African languages is typically 20-40 points worse than on English.
+
+**Bonus fourth reason.** Content moderation, bias auditing, and safety work is almost all done in English; low-resource languages ship with worse safety profiles, which further limits deployment — a feedback loop against investment in those languages.
+
+**Where the field is moving.** Massively multilingual pretraining (Aya, SeamlessM4T, NLLB), better tokenisers (byte-level BPE, CANINE for character-level), and community efforts (Masakhane for African NLP, AI4Bharat for Indian languages) are chipping at the gap but it's far from closed.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 11** · *Lab 1 — First pipeline · easy · reproduction*
+
+In Lab 1 you train a simple text classifier. You use a bag-of-words baseline and get 75% accuracy; a BERT baseline gets 80%. Before concluding "BERT is better," what should you check?
+
+<details>
+<summary>Show solution</summary>
+
+Four things:
+
+1. **Error bars.** 75% vs 80% on one train/test split with one random seed is not a statistically significant comparison. Repeat with 5+ seeds; compute standard error of the difference. If the 95% CI of (BERT − BoW) excludes 0, you have signal.
+2. **Variance across datasets.** A single dataset is one data point. Try 3 datasets of similar size; the gap should be robust, not dataset-specific.
+3. **Compute-matched comparison.** BERT at 80% might require 100× more compute than BoW at 75%. If you compute-match (same wall-clock training time) and BERT still wins, that's a stronger claim. In practice, BoW + a well-tuned linear SVM is often within a few points of BERT on small classification tasks and is 100× cheaper to serve.
+4. **Error analysis.** What does BERT get right that BoW doesn't? If it's genuinely semantic/compositional cases, that's informative. If it's just "better calibration on long documents," a BoW + length feature might close the gap.
+
+**The honest conclusion.** "BERT is 5 points better on this task on this split" — not "BERT is better." With proper methodology, the lesson is often: BERT dominates on small-ish tasks with semantic structure; BoW competitive on tasks where surface features suffice; the right default depends on the compute budget and the deployment target.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 12** · *Lecture 5 — Evaluation · open · outlook*
+
+As of 2024–2026, "LLM-as-judge" (using one LM to evaluate another) is increasingly common. Name two advantages and two concerns about this practice.
+
+<details>
+<summary>Show solution (one defensible answer)</summary>
+
+**Advantages.**
+1. **Scale.** Human evaluation is expensive and slow; an LM judge can score 10⁶ outputs per day at pennies per sample. Enables iterating on prompts, decoding strategies, and fine-tuning recipes at a rate that would otherwise be infeasible.
+2. **Reproducibility.** A fixed judge model + fixed prompt is a deterministic evaluator — different teams can reproduce the same score. Human evaluation has inter-rater disagreement; LM-as-judge trades that for a different kind of bias (the judge's own biases) but makes the score reproducible.
+
+**Concerns.**
+1. **Bias and preferences of the judge.** LM judges prefer their own outputs, longer responses regardless of quality, outputs with confident-sounding language, and outputs matching their training distribution. A judge that likes verbose answers scores a concise-but-correct answer low. Bias correction (shuffle order, blinding, multi-judge majority) helps but doesn't eliminate.
+2. **Circular validation.** When training a model using RLHF with an LM-generated reward signal, and then evaluating that model with an LM judge, you're optimising against the same bias twice. If the judge prefers hallucinated-but-confident answers, the model learns to produce them; the evaluation says it's great. Human spot-checks still essential as a sanity check.
+
+**Operational guidance.** Use LM-as-judge for rapid iteration during development; use human evaluation (with documented inter-rater reliability) for any consequential decision — model releases, safety claims, published benchmarks. Treat LM-judge scores as *proxies*, not ground truth.
+
+</details>
+:::
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const cards = Array.from(document.querySelectorAll('.exercise-card'));
+  const shuffleBtn = document.getElementById('exercise-shuffle');
+  const showAllBtn = document.getElementById('exercise-show-all');
+  const counter = document.getElementById('exercise-count');
+  let lastIdx = -1;
+
+  function showAll() {
+    cards.forEach(c => c.style.display = '');
+    counter.textContent = `Showing all ${cards.length}`;
+  }
+  function showRandom() {
+    if (cards.length === 0) return;
+    let idx;
+    do { idx = Math.floor(Math.random() * cards.length); }
+    while (cards.length > 1 && idx === lastIdx);
+    lastIdx = idx;
+    cards.forEach((c, i) => c.style.display = (i === idx) ? '' : 'none');
+    counter.textContent = `Exercise ${idx + 1} of ${cards.length}`;
+    cards[idx].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  shuffleBtn.addEventListener('click', showRandom);
+  showAllBtn.addEventListener('click', showAll);
+  showAll();
+});
+</script>
+
+Return to the [course home](index.qmd).
