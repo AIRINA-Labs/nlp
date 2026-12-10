@@ -1,75 +1,5 @@
 [
   {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "Natural Language Processing",
-    "section": "",
-    "text": "NLP is where discrete symbols, approximate meaning, and massive scale meet. In the last five years it has been the field closest to looking like a solved problem (via pretrained transformers) and yet still the one where production systems quietly fail — on edge cases, multilingual inputs, domain shift, long context.\nThis course covers the stack honestly: tokenization (where everything begins and where surprising failures happen), classical NLP (so you know what pretrained models replaced), transformer architectures for text (encoder-only, decoder-only, encoder–decoder), fine-tuning and adaptation (full FT vs LoRA vs instruction tuning), and evaluation pitfalls (benchmark gaming, memorisation, prompt sensitivity). Labs use Hugging Face Transformers.",
-    "crumbs": [
-      "Overview"
-    ]
-  },
-  {
-    "objectID": "index.html#what-this-course-is",
-    "href": "index.html#what-this-course-is",
-    "title": "Natural Language Processing",
-    "section": "",
-    "text": "NLP is where discrete symbols, approximate meaning, and massive scale meet. In the last five years it has been the field closest to looking like a solved problem (via pretrained transformers) and yet still the one where production systems quietly fail — on edge cases, multilingual inputs, domain shift, long context.\nThis course covers the stack honestly: tokenization (where everything begins and where surprising failures happen), classical NLP (so you know what pretrained models replaced), transformer architectures for text (encoder-only, decoder-only, encoder–decoder), fine-tuning and adaptation (full FT vs LoRA vs instruction tuning), and evaluation pitfalls (benchmark gaming, memorisation, prompt sensitivity). Labs use Hugging Face Transformers.",
-    "crumbs": [
-      "Overview"
-    ]
-  },
-  {
-    "objectID": "index.html#how-to-use-this-site",
-    "href": "index.html#how-to-use-this-site",
-    "title": "Natural Language Processing",
-    "section": "How to use this site",
-    "text": "How to use this site\n\nLectures cover the ideas, with snippets anchoring each concept.\nLabs are Hugging Face notebooks. Shown statically in the scaffold; flip to eval: true locally when you have a GPU or can accept CPU wait times.\nResources collects canonical papers, HF docs, tokenisation references, and common benchmarks.",
-    "crumbs": [
-      "Overview"
-    ]
-  },
-  {
-    "objectID": "index.html#lectures",
-    "href": "index.html#lectures",
-    "title": "Natural Language Processing",
-    "section": "Lectures",
-    "text": "Lectures\n\n\n\n\n\n\nTitle\n\n\n\nSubtitle\n\n\n\n\n\n\n\n\n1 · Why NLP is (still) hard\n\n\nTokens, meaning, scale, and the three failure modes you’ll ship into production\n\n\n\n\n\n\n2 · Classical NLP\n\n\nThe pipelines pretrained models replaced — and why they still matter\n\n\n\n\n\n\n3 · Transformers for NLP\n\n\nEncoder-only, decoder-only, encoder–decoder — three architectures, three use cases\n\n\n\n\n\n\n4 · Fine-tuning and adaptation\n\n\nFull FT, LoRA/PEFT, prompt engineering — which to pick and when\n\n\n\n\n\n\n5 · Evaluation and pitfalls\n\n\nWhy reported numbers are optimistic, and how to measure what you actually care about\n\n\n\n\n\n\nNo matching items",
-    "crumbs": [
-      "Overview"
-    ]
-  },
-  {
-    "objectID": "index.html#labs",
-    "href": "index.html#labs",
-    "title": "Natural Language Processing",
-    "section": "Labs",
-    "text": "Labs\n\n\n\n\n\n\nTitle\n\n\n\nSubtitle\n\n\n\n\n\n\n\n\nLab 1 · First Hugging Face pipeline\n\n\nZero-shot classification → fine-tuning → evaluation, 120 lines\n\n\n\n\n\n\nNo matching items",
-    "crumbs": [
-      "Overview"
-    ]
-  },
-  {
-    "objectID": "index.html#where-this-fits",
-    "href": "index.html#where-this-fits",
-    "title": "Natural Language Processing",
-    "section": "Where this fits",
-    "text": "Where this fits\nOne course from the AIRINA Labs catalogue. Prerequisites:\n\nDeep Learning — attention and transformers are introduced there\nMachine Learning — classification, evaluation discipline\n\nNatural follow-ups:\n\nMLOps — serving LLMs adds its own pain (quantisation, context caching, batching)\nTDA — topological features on token-trajectory geometry are an active research direction",
-    "crumbs": [
-      "Overview"
-    ]
-  },
-  {
-    "objectID": "index.html#take-this-course-home",
-    "href": "index.html#take-this-course-home",
-    "title": "Natural Language Processing",
-    "section": "Take this course home",
-    "text": "Take this course home\n\nRepository. https://github.com/AIRINA-Labs/nlp — source for every lecture, lab, and figure. Licensed CC BY 4.0; remix freely with attribution.\nFull archive (.zip). nlp-main.zip — the complete course tree as a snapshot; read offline or fork locally.\nFix a bug / suggest a change. Open an issue, or click Edit this page in the top-right of any lecture to send a pull request.",
-    "crumbs": [
-      "Overview"
-    ]
-  },
-  {
     "objectID": "labs/01-first-pipeline.html",
     "href": "labs/01-first-pipeline.html",
     "title": "Lab 1 · First Hugging Face pipeline",
@@ -190,91 +120,245 @@
     ]
   },
   {
-    "objectID": "resources.html",
-    "href": "resources.html",
-    "title": "Resources",
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About this course",
     "section": "",
-    "text": "Jurafsky, Martin, Speech and Language Processing (3rd ed. draft). Free: https://web.stanford.edu/~jurafsky/slp3/. The textbook.\nEisenstein, Introduction to Natural Language Processing (MIT Press, 2019). Modern survey.\nTunstall, von Werra, Wolf, Natural Language Processing with Transformers (O’Reilly, 2022). The Hugging Face book. Practical.",
+    "text": "A graduate / professional course on Natural Language Processing, delivered open-access by AIRINA Labs. Sits downstream of the Deep Learning course and alongside MLOps.",
     "crumbs": [
       "Overview",
-      "Resources"
+      "About"
     ]
   },
   {
-    "objectID": "resources.html#canonical-references",
-    "href": "resources.html#canonical-references",
-    "title": "Resources",
+    "objectID": "about.html#scope-and-audience",
+    "href": "about.html#scope-and-audience",
+    "title": "About this course",
     "section": "",
-    "text": "Jurafsky, Martin, Speech and Language Processing (3rd ed. draft). Free: https://web.stanford.edu/~jurafsky/slp3/. The textbook.\nEisenstein, Introduction to Natural Language Processing (MIT Press, 2019). Modern survey.\nTunstall, von Werra, Wolf, Natural Language Processing with Transformers (O’Reilly, 2022). The Hugging Face book. Practical.",
+    "text": "A graduate / professional course on Natural Language Processing, delivered open-access by AIRINA Labs. Sits downstream of the Deep Learning course and alongside MLOps.",
     "crumbs": [
       "Overview",
-      "Resources"
+      "About"
     ]
   },
   {
-    "objectID": "resources.html#foundational-papers",
-    "href": "resources.html#foundational-papers",
-    "title": "Resources",
-    "section": "Foundational papers",
-    "text": "Foundational papers\n\nVaswani et al. (2017) — Attention is All You Need\nDevlin et al. (2018) — BERT\nBrown et al. (2020) — GPT-3 and few-shot learning\nRaffel et al. (2019) — T5 (text-to-text framing)\nOuyang et al. (2022) — InstructGPT (RLHF pipeline)\nRafailov et al. (2023) — Direct Preference Optimisation (DPO)\nHu et al. (2021) — LoRA (low-rank adaptation)",
+    "objectID": "about.html#prerequisites",
+    "href": "about.html#prerequisites",
+    "title": "About this course",
+    "section": "Prerequisites",
+    "text": "Prerequisites\n\n\n\nTopic\nLevel needed\n\n\n\n\nDeep learning\nBackprop, transformers — see our DL course\n\n\nPython\nFluent, including virtual envs and HF ecosystem\n\n\nLinear algebra\nAttention is linear algebra in disguise",
     "crumbs": [
       "Overview",
-      "Resources"
+      "About"
     ]
   },
   {
-    "objectID": "resources.html#hugging-face-ecosystem",
-    "href": "resources.html#hugging-face-ecosystem",
-    "title": "Resources",
-    "section": "Hugging Face ecosystem",
-    "text": "Hugging Face ecosystem\n\n\n\n\n\n\n\nPackage\nRole\n\n\n\n\ntransformers\nModels, tokenizers, trainer\n\n\ndatasets\nDatasets with streaming, mapping, caching\n\n\nevaluate\nStandard metrics (BLEU, ROUGE, F1, accuracy, perplexity…)\n\n\npeft\nLoRA, prefix tuning, prompt tuning\n\n\naccelerate\nDistributed training, mixed precision\n\n\ntrl\nDPO, PPO, SFT for LLM training\n\n\nbitsandbytes\n8-bit and 4-bit quantisation\n\n\nsentence-transformers\nSentence embeddings for retrieval",
+    "objectID": "about.html#software",
+    "href": "about.html#software",
+    "title": "About this course",
+    "section": "Software",
+    "text": "Software\npip install torch transformers datasets accelerate evaluate peft\npip install matplotlib scikit-learn\nCPU is enough for inference on the small models in Lab 1 (DistilBERT, 66M params). Fine-tuning benefits from a GPU — Colab T4 or local RTX works.",
     "crumbs": [
       "Overview",
-      "Resources"
+      "About"
     ]
   },
   {
-    "objectID": "resources.html#tokenisation-references",
-    "href": "resources.html#tokenisation-references",
-    "title": "Resources",
-    "section": "Tokenisation references",
-    "text": "Tokenisation references\n\nByte-Pair Encoding (BPE): Sennrich et al. (2015). Used in GPT family.\nWordPiece: Schuster, Nakajima (2012). Used in BERT.\nSentencePiece: Kudo (2018). Used in T5, Llama.\nTiktoken (OpenAI’s BPE): https://github.com/openai/tiktoken\n\nTokenisation differs across languages. Multilingual tokenisers (XLM-R, mBERT) handle this better than English-centric ones.",
+    "objectID": "about.html#why-hugging-face",
+    "href": "about.html#why-hugging-face",
+    "title": "About this course",
+    "section": "Why Hugging Face",
+    "text": "Why Hugging Face\nWe use Hugging Face Transformers because:\n\nOne API, every pretrained model. BERT, GPT, T5, Llama, Mistral, Qwen — all accessed the same way.\nThe datasets + evaluate + peft stack. Fine-tuning, LoRA, benchmark evaluation are one-liners.\nThe hub. Pretrained models and datasets are a from_pretrained(...) away.\n\nAlternatives (Fairseq, OpenNMT, raw PyTorch) exist but are rarely the right starting point in 2026.",
     "crumbs": [
       "Overview",
-      "Resources"
+      "About"
     ]
   },
   {
-    "objectID": "resources.html#benchmarks",
-    "href": "resources.html#benchmarks",
-    "title": "Resources",
-    "section": "Benchmarks",
-    "text": "Benchmarks\n\nGLUE / SuperGLUE — classical NLP benchmark suites, now largely saturated\nMMLU — multi-task multiple-choice, popular for LLMs\nHumanEval / MBPP — code generation\nMTEB — massive text embedding benchmark (for sentence embeddings)\nBIG-Bench Hard — reasoning-heavy LLM eval\nContamination-free eval: dynamic benchmarks (LiveBench, LMSYS Arena) attempt to avoid leakage",
+    "objectID": "about.html#licence",
+    "href": "about.html#licence",
+    "title": "About this course",
+    "section": "Licence",
+    "text": "Licence\n\nContent: CC BY 4.0\nCode: MIT",
     "crumbs": [
       "Overview",
-      "Resources"
+      "About"
     ]
   },
   {
-    "objectID": "resources.html#related-airina-courses",
-    "href": "resources.html#related-airina-courses",
-    "title": "Resources",
-    "section": "Related AIRINA courses",
-    "text": "Related AIRINA courses\n\nDeep Learning — prereq\nMachine Learning — classical baselines\nMLOps — serving LLMs adds specific infra challenges\nTDA — topology on token-trajectory geometry is an active research direction",
+    "objectID": "about.html#citation",
+    "href": "about.html#citation",
+    "title": "About this course",
+    "section": "Citation",
+    "text": "Citation\n@misc{airina2026nlp,\n  title        = {Natural Language Processing},\n  author       = {{AIRINA Labs}},\n  year         = {2026},\n  howpublished = {\\url{https://airina-labs.github.io/nlp/}}\n}",
     "crumbs": [
       "Overview",
-      "Resources"
+      "About"
     ]
   },
   {
-    "objectID": "resources.html#suggested-exercise-sequence",
-    "href": "resources.html#suggested-exercise-sequence",
-    "title": "Resources",
-    "section": "Suggested exercise sequence",
-    "text": "Suggested exercise sequence\n\nReproduce Lab 1 on a non-English sentiment dataset (e.g. Amazon reviews in Spanish). Does the English-pretrained model still work zero-shot? Why / why not?\nFine-tune with LoRA (peft) instead of full FT. Compare quality, training time, memory.\nBuild a retrieval-augmented pipeline: use sentence-transformers to embed Wikipedia passages; answer questions by retrieving top-3 and feeding to an LLM.\nEvaluate three LLM prompts on the same task. Report mean + std. Compare to a single reported number.",
+    "objectID": "about.html#related",
+    "href": "about.html#related",
+    "title": "About this course",
+    "section": "Related",
+    "text": "Related\n\nSister sites: Deep Learning · Machine Learning · MLOps · TDA · Linear Algebra with Julia · Numerical Analysis with Python\nFull catalogue\nNLP PDF notes (FR + EN)",
     "crumbs": [
       "Overview",
-      "Resources"
+      "About"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Natural Language Processing",
+    "section": "",
+    "text": "NLP is where discrete symbols, approximate meaning, and massive scale meet. In the last five years it has been the field closest to looking like a solved problem (via pretrained transformers) and yet still the one where production systems quietly fail — on edge cases, multilingual inputs, domain shift, long context.\nThis course covers the stack honestly: tokenization (where everything begins and where surprising failures happen), classical NLP (so you know what pretrained models replaced), transformer architectures for text (encoder-only, decoder-only, encoder–decoder), fine-tuning and adaptation (full FT vs LoRA vs instruction tuning), and evaluation pitfalls (benchmark gaming, memorisation, prompt sensitivity). Labs use Hugging Face Transformers.",
+    "crumbs": [
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "index.html#what-this-course-is",
+    "href": "index.html#what-this-course-is",
+    "title": "Natural Language Processing",
+    "section": "",
+    "text": "NLP is where discrete symbols, approximate meaning, and massive scale meet. In the last five years it has been the field closest to looking like a solved problem (via pretrained transformers) and yet still the one where production systems quietly fail — on edge cases, multilingual inputs, domain shift, long context.\nThis course covers the stack honestly: tokenization (where everything begins and where surprising failures happen), classical NLP (so you know what pretrained models replaced), transformer architectures for text (encoder-only, decoder-only, encoder–decoder), fine-tuning and adaptation (full FT vs LoRA vs instruction tuning), and evaluation pitfalls (benchmark gaming, memorisation, prompt sensitivity). Labs use Hugging Face Transformers.",
+    "crumbs": [
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "index.html#how-to-use-this-site",
+    "href": "index.html#how-to-use-this-site",
+    "title": "Natural Language Processing",
+    "section": "How to use this site",
+    "text": "How to use this site\n\nLectures cover the ideas, with snippets anchoring each concept.\nLabs are Hugging Face notebooks. Shown statically in the scaffold; flip to eval: true locally when you have a GPU or can accept CPU wait times.\nResources collects canonical papers, HF docs, tokenisation references, and common benchmarks.",
+    "crumbs": [
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "index.html#lectures",
+    "href": "index.html#lectures",
+    "title": "Natural Language Processing",
+    "section": "Lectures",
+    "text": "Lectures\n\n\n\n\n\n\nTitle\n\n\n\nSubtitle\n\n\n\n\n\n\n\n\n1 · Why NLP is (still) hard\n\n\nTokens, meaning, scale, and the three failure modes you’ll ship into production\n\n\n\n\n\n\n2 · Classical NLP\n\n\nThe pipelines pretrained models replaced — and why they still matter\n\n\n\n\n\n\n3 · Transformers for NLP\n\n\nEncoder-only, decoder-only, encoder–decoder — three architectures, three use cases\n\n\n\n\n\n\n4 · Fine-tuning and adaptation\n\n\nFull FT, LoRA/PEFT, prompt engineering — which to pick and when\n\n\n\n\n\n\n5 · Evaluation and pitfalls\n\n\nWhy reported numbers are optimistic, and how to measure what you actually care about\n\n\n\n\n\n\nNo matching items",
+    "crumbs": [
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "index.html#labs",
+    "href": "index.html#labs",
+    "title": "Natural Language Processing",
+    "section": "Labs",
+    "text": "Labs\n\n\n\n\n\n\nTitle\n\n\n\nSubtitle\n\n\n\n\n\n\n\n\nLab 1 · First Hugging Face pipeline\n\n\nZero-shot classification → fine-tuning → evaluation, 120 lines\n\n\n\n\n\n\nNo matching items",
+    "crumbs": [
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "index.html#where-this-fits",
+    "href": "index.html#where-this-fits",
+    "title": "Natural Language Processing",
+    "section": "Where this fits",
+    "text": "Where this fits\nOne course from the AIRINA Labs catalogue. Prerequisites:\n\nDeep Learning — attention and transformers are introduced there\nMachine Learning — classification, evaluation discipline\n\nNatural follow-ups:\n\nMLOps — serving LLMs adds its own pain (quantisation, context caching, batching)\nTDA — topological features on token-trajectory geometry are an active research direction",
+    "crumbs": [
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "index.html#take-this-course-home",
+    "href": "index.html#take-this-course-home",
+    "title": "Natural Language Processing",
+    "section": "Take this course home",
+    "text": "Take this course home\n\nRepository. https://github.com/AIRINA-Labs/nlp — source for every lecture, lab, and figure. Licensed CC BY 4.0; remix freely with attribution.\nFull archive (.zip). nlp-main.zip — the complete course tree as a snapshot; read offline or fork locally.\nFix a bug / suggest a change. Open an issue, or click Edit this page in the top-right of any lecture to send a pull request.",
+    "crumbs": [
+      "Overview"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html",
+    "href": "lectures/02-classical-nlp.html",
+    "title": "2 · Classical NLP",
+    "section": "",
+    "text": "Before BERT (2018), serious NLP meant: tokenise with rules, extract bag-of-words or n-gram features, add hand-crafted indicators (POS tags, named entities, parse trees), train a linear classifier. That pipeline won every benchmark for years.\nModern pretrained models beat that pipeline on almost everything, but the classical stack is still worth knowing because:\n\nIt’s your baseline. A logistic regression on TF-IDF features reaches 0.85 ROC-AUC on many sentiment tasks. If your fine-tuned transformer gets 0.86, the complexity may not be justified.\nIt’s interpretable. Linear model + TF-IDF gives you one coefficient per word. Stakeholders understand this. Attribution methods for transformers are much weaker.\nIt’s cheap. A sklearn TF-IDF + LogReg pipeline fits in 5 seconds on a laptop. A fine-tuned DistilBERT takes 15 minutes on a GPU.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html#why-cover-the-classical-stack",
+    "href": "lectures/02-classical-nlp.html#why-cover-the-classical-stack",
+    "title": "2 · Classical NLP",
+    "section": "",
+    "text": "Before BERT (2018), serious NLP meant: tokenise with rules, extract bag-of-words or n-gram features, add hand-crafted indicators (POS tags, named entities, parse trees), train a linear classifier. That pipeline won every benchmark for years.\nModern pretrained models beat that pipeline on almost everything, but the classical stack is still worth knowing because:\n\nIt’s your baseline. A logistic regression on TF-IDF features reaches 0.85 ROC-AUC on many sentiment tasks. If your fine-tuned transformer gets 0.86, the complexity may not be justified.\nIt’s interpretable. Linear model + TF-IDF gives you one coefficient per word. Stakeholders understand this. Attribution methods for transformers are much weaker.\nIt’s cheap. A sklearn TF-IDF + LogReg pipeline fits in 5 seconds on a laptop. A fine-tuned DistilBERT takes 15 minutes on a GPU.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html#bag-of-words-and-tf-idf",
+    "href": "lectures/02-classical-nlp.html#bag-of-words-and-tf-idf",
+    "title": "2 · Classical NLP",
+    "section": "Bag of words and TF-IDF",
+    "text": "Bag of words and TF-IDF\nRepresent a document as a sparse vector counting word occurrences (BoW) or counting-with-inverse-document-weighting (TF-IDF):\n\n\\text{tf-idf}(w, d) = \\frac{\\#(w, d)}{|d|} \\cdot \\log\\frac{N}{n_w}.\n\nThe log-IDF downweights words that appear in many documents (“the”, “of”, “and”) and upweights discriminative words.\nfrom sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\n\npipe = make_pipeline(\n    TfidfVectorizer(ngram_range=(1, 2), max_features=50_000, min_df=5),\n    LogisticRegression(max_iter=1000, C=1.0),\n)\npipe.fit(X_train_texts, y_train)\nFive lines, 85%+ on most sentiment / topic-classification tasks. Still deployable in 2026.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html#word-embeddings-the-pre-transformer-breakthrough",
+    "href": "lectures/02-classical-nlp.html#word-embeddings-the-pre-transformer-breakthrough",
+    "title": "2 · Classical NLP",
+    "section": "Word embeddings (the pre-transformer breakthrough)",
+    "text": "Word embeddings (the pre-transformer breakthrough)\nWord2Vec (2013) and GloVe (2014) replaced sparse BoW vectors with dense, trainable embeddings — one 300-dimensional vector per word, learned from co-occurrence statistics. Famous property: \\vec{\\text{king}} - \\vec{\\text{man}} + \\vec{\\text{woman}} \\approx \\vec{\\text{queen}}.\nLegacy value: these embeddings still work for retrieval and clustering at zero inference cost. Loading pretrained GloVe takes a second; computing the cosine of two sentence embeddings takes microseconds. Compare that to running a transformer encoder.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html#named-entity-recognition-the-classical-way",
+    "href": "lectures/02-classical-nlp.html#named-entity-recognition-the-classical-way",
+    "title": "2 · Classical NLP",
+    "section": "Named Entity Recognition the classical way",
+    "text": "Named Entity Recognition the classical way\nA classic NLP task: identify spans of text that refer to people, places, organisations, dates. Classical pipelines used conditional random fields (CRFs) with feature templates — word identity, POS tag, prefix/suffix, orthography. Modern pipelines use transformer encoders fine-tuned on span-tagged data. The classical approach is:\n\n10× faster to train,\n100× cheaper to run,\n1-3 F1 points behind the transformer, in most settings.\n\nFor many real deployments (streaming logs, compliance filtering), this trade-off is right.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html#when-to-skip-classical-entirely",
+    "href": "lectures/02-classical-nlp.html#when-to-skip-classical-entirely",
+    "title": "2 · Classical NLP",
+    "section": "When to skip classical entirely",
+    "text": "When to skip classical entirely\n\nMultilingual, low-resource. Classical features need language-specific tokenisers; pretrained multilingual transformers don’t.\nOpen-ended generation. Classical models can’t generate fluent text. Use an LLM.\nCross-task transfer. Pretrained models transfer; classical models don’t.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
+    ]
+  },
+  {
+    "objectID": "lectures/02-classical-nlp.html#next",
+    "href": "lectures/02-classical-nlp.html#next",
+    "title": "2 · Classical NLP",
+    "section": "Next",
+    "text": "Next\n→ Lecture 3 · Transformers for NLP",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Classical NLP"
     ]
   },
   {
@@ -362,87 +446,87 @@
     ]
   },
   {
-    "objectID": "lectures/02-classical-nlp.html",
-    "href": "lectures/02-classical-nlp.html",
-    "title": "2 · Classical NLP",
+    "objectID": "lectures/03-transformers-nlp.html",
+    "href": "lectures/03-transformers-nlp.html",
+    "title": "3 · Transformers for NLP",
     "section": "",
-    "text": "Before BERT (2018), serious NLP meant: tokenise with rules, extract bag-of-words or n-gram features, add hand-crafted indicators (POS tags, named entities, parse trees), train a linear classifier. That pipeline won every benchmark for years.\nModern pretrained models beat that pipeline on almost everything, but the classical stack is still worth knowing because:\n\nIt’s your baseline. A logistic regression on TF-IDF features reaches 0.85 ROC-AUC on many sentiment tasks. If your fine-tuned transformer gets 0.86, the complexity may not be justified.\nIt’s interpretable. Linear model + TF-IDF gives you one coefficient per word. Stakeholders understand this. Attribution methods for transformers are much weaker.\nIt’s cheap. A sklearn TF-IDF + LogReg pipeline fits in 5 seconds on a laptop. A fine-tuned DistilBERT takes 15 minutes on a GPU.",
+    "text": "WarningStatus\n\n\n\nDraft outline — full content and architecture diagrams to follow. For the attention mechanism itself, see DL course · Lecture 4.",
     "crumbs": [
       "Overview",
       "Lectures",
-      "2 · Classical NLP"
+      "3 · Transformers for NLP"
     ]
   },
   {
-    "objectID": "lectures/02-classical-nlp.html#why-cover-the-classical-stack",
-    "href": "lectures/02-classical-nlp.html#why-cover-the-classical-stack",
-    "title": "2 · Classical NLP",
-    "section": "",
-    "text": "Before BERT (2018), serious NLP meant: tokenise with rules, extract bag-of-words or n-gram features, add hand-crafted indicators (POS tags, named entities, parse trees), train a linear classifier. That pipeline won every benchmark for years.\nModern pretrained models beat that pipeline on almost everything, but the classical stack is still worth knowing because:\n\nIt’s your baseline. A logistic regression on TF-IDF features reaches 0.85 ROC-AUC on many sentiment tasks. If your fine-tuned transformer gets 0.86, the complexity may not be justified.\nIt’s interpretable. Linear model + TF-IDF gives you one coefficient per word. Stakeholders understand this. Attribution methods for transformers are much weaker.\nIt’s cheap. A sklearn TF-IDF + LogReg pipeline fits in 5 seconds on a laptop. A fine-tuned DistilBERT takes 15 minutes on a GPU.",
+    "objectID": "lectures/03-transformers-nlp.html#three-families-three-jobs",
+    "href": "lectures/03-transformers-nlp.html#three-families-three-jobs",
+    "title": "3 · Transformers for NLP",
+    "section": "Three families, three jobs",
+    "text": "Three families, three jobs\n\n\n\n\n\n\n\n\nFamily\nRepresentative\nWhat it does best\n\n\n\n\nEncoder-only\nBERT, RoBERTa, DistilBERT\nClassification, retrieval, embeddings\n\n\nDecoder-only\nGPT, Llama, Mistral, Qwen\nGeneration, instruction-following, chat\n\n\nEncoder–decoder\nT5, BART, FLAN-T5\nTranslation, summarisation, structured generation\n\n\n\nAll three use the same attention mechanism; they differ in how they combine it and what pretraining task they optimise.",
     "crumbs": [
       "Overview",
       "Lectures",
-      "2 · Classical NLP"
+      "3 · Transformers for NLP"
     ]
   },
   {
-    "objectID": "lectures/02-classical-nlp.html#bag-of-words-and-tf-idf",
-    "href": "lectures/02-classical-nlp.html#bag-of-words-and-tf-idf",
-    "title": "2 · Classical NLP",
-    "section": "Bag of words and TF-IDF",
-    "text": "Bag of words and TF-IDF\nRepresent a document as a sparse vector counting word occurrences (BoW) or counting-with-inverse-document-weighting (TF-IDF):\n\n\\text{tf-idf}(w, d) = \\frac{\\#(w, d)}{|d|} \\cdot \\log\\frac{N}{n_w}.\n\nThe log-IDF downweights words that appear in many documents (“the”, “of”, “and”) and upweights discriminative words.\nfrom sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\n\npipe = make_pipeline(\n    TfidfVectorizer(ngram_range=(1, 2), max_features=50_000, min_df=5),\n    LogisticRegression(max_iter=1000, C=1.0),\n)\npipe.fit(X_train_texts, y_train)\nFive lines, 85%+ on most sentiment / topic-classification tasks. Still deployable in 2026.",
+    "objectID": "lectures/03-transformers-nlp.html#encoder-only-bert-style",
+    "href": "lectures/03-transformers-nlp.html#encoder-only-bert-style",
+    "title": "3 · Transformers for NLP",
+    "section": "Encoder-only (BERT-style)",
+    "text": "Encoder-only (BERT-style)\n\nPretraining: masked language modelling (predict 15% of tokens hidden behind [MASK]) + next-sentence prediction (BERT) or just MLM (RoBERTa).\nAttention: bidirectional — every token sees every other token.\nOutput: contextualised embeddings per token; [CLS] token’s embedding often used as sentence representation.\nUse: fine-tune the final layers (or the whole model) on your classification task.\n\nfrom transformers import AutoTokenizer, AutoModelForSequenceClassification\nmodel = AutoModelForSequenceClassification.from_pretrained(\n    \"distilbert-base-uncased\", num_labels=2\n)",
     "crumbs": [
       "Overview",
       "Lectures",
-      "2 · Classical NLP"
+      "3 · Transformers for NLP"
     ]
   },
   {
-    "objectID": "lectures/02-classical-nlp.html#word-embeddings-the-pre-transformer-breakthrough",
-    "href": "lectures/02-classical-nlp.html#word-embeddings-the-pre-transformer-breakthrough",
-    "title": "2 · Classical NLP",
-    "section": "Word embeddings (the pre-transformer breakthrough)",
-    "text": "Word embeddings (the pre-transformer breakthrough)\nWord2Vec (2013) and GloVe (2014) replaced sparse BoW vectors with dense, trainable embeddings — one 300-dimensional vector per word, learned from co-occurrence statistics. Famous property: \\vec{\\text{king}} - \\vec{\\text{man}} + \\vec{\\text{woman}} \\approx \\vec{\\text{queen}}.\nLegacy value: these embeddings still work for retrieval and clustering at zero inference cost. Loading pretrained GloVe takes a second; computing the cosine of two sentence embeddings takes microseconds. Compare that to running a transformer encoder.",
+    "objectID": "lectures/03-transformers-nlp.html#decoder-only-gpt-style",
+    "href": "lectures/03-transformers-nlp.html#decoder-only-gpt-style",
+    "title": "3 · Transformers for NLP",
+    "section": "Decoder-only (GPT-style)",
+    "text": "Decoder-only (GPT-style)\n\nPretraining: next-token prediction (predict token t_{n+1} given t_1 \\dots t_n).\nAttention: causal — each token only sees previous tokens.\nOutput: next-token probability distribution.\nUse: zero-shot via prompting, few-shot via in-context examples, or fine-tune.\n\nThe modern LLMs (Llama, Mistral, Qwen) are all decoder-only. The design choice won because:\n\nCausal attention is a strictly simpler constraint.\nPretraining signal is dense (every position predicts the next).\nInstruction tuning on top gives chat.",
     "crumbs": [
       "Overview",
       "Lectures",
-      "2 · Classical NLP"
+      "3 · Transformers for NLP"
     ]
   },
   {
-    "objectID": "lectures/02-classical-nlp.html#named-entity-recognition-the-classical-way",
-    "href": "lectures/02-classical-nlp.html#named-entity-recognition-the-classical-way",
-    "title": "2 · Classical NLP",
-    "section": "Named Entity Recognition the classical way",
-    "text": "Named Entity Recognition the classical way\nA classic NLP task: identify spans of text that refer to people, places, organisations, dates. Classical pipelines used conditional random fields (CRFs) with feature templates — word identity, POS tag, prefix/suffix, orthography. Modern pipelines use transformer encoders fine-tuned on span-tagged data. The classical approach is:\n\n10× faster to train,\n100× cheaper to run,\n1-3 F1 points behind the transformer, in most settings.\n\nFor many real deployments (streaming logs, compliance filtering), this trade-off is right.",
+    "objectID": "lectures/03-transformers-nlp.html#encoderdecoder-t5-style",
+    "href": "lectures/03-transformers-nlp.html#encoderdecoder-t5-style",
+    "title": "3 · Transformers for NLP",
+    "section": "Encoder–decoder (T5-style)",
+    "text": "Encoder–decoder (T5-style)\n\nPretraining: span corruption (mask spans, decoder re-generates them) or translation-like objectives.\nAttention: encoder sees input bidirectionally; decoder sees previous output tokens causally + the entire encoder output via cross-attention.\nUse: structured transformations — translate English → French, summarise article → one-paragraph summary, ask question → answer.\n\nT5’s trick was casting every NLP task as text-to-text. That unified interface is the ancestor of modern instruction-tuned LLMs.",
     "crumbs": [
       "Overview",
       "Lectures",
-      "2 · Classical NLP"
+      "3 · Transformers for NLP"
     ]
   },
   {
-    "objectID": "lectures/02-classical-nlp.html#when-to-skip-classical-entirely",
-    "href": "lectures/02-classical-nlp.html#when-to-skip-classical-entirely",
-    "title": "2 · Classical NLP",
-    "section": "When to skip classical entirely",
-    "text": "When to skip classical entirely\n\nMultilingual, low-resource. Classical features need language-specific tokenisers; pretrained multilingual transformers don’t.\nOpen-ended generation. Classical models can’t generate fluent text. Use an LLM.\nCross-task transfer. Pretrained models transfer; classical models don’t.",
+    "objectID": "lectures/03-transformers-nlp.html#when-to-pick-which",
+    "href": "lectures/03-transformers-nlp.html#when-to-pick-which",
+    "title": "3 · Transformers for NLP",
+    "section": "When to pick which",
+    "text": "When to pick which\n\n“I have labelled text, predict a label”: encoder-only (BERT / DistilBERT / RoBERTa). Smaller, cheaper, often better.\n“I need to generate text”: decoder-only (Mistral-7B / Qwen / Llama). Choose a size that fits your latency budget.\n“I have structured input-output pairs”: encoder–decoder (FLAN-T5). Often more sample-efficient than fine-tuning a decoder-only.\n“I want to retrieve similar documents”: encoder-only sentence transformer (sentence-transformers/all-MiniLM-L6-v2 or BAAI/bge-small).",
     "crumbs": [
       "Overview",
       "Lectures",
-      "2 · Classical NLP"
+      "3 · Transformers for NLP"
     ]
   },
   {
-    "objectID": "lectures/02-classical-nlp.html#next",
-    "href": "lectures/02-classical-nlp.html#next",
-    "title": "2 · Classical NLP",
+    "objectID": "lectures/03-transformers-nlp.html#next",
+    "href": "lectures/03-transformers-nlp.html#next",
+    "title": "3 · Transformers for NLP",
     "section": "Next",
-    "text": "Next\n→ Lecture 3 · Transformers for NLP",
+    "text": "Next\n→ Lecture 4 · Fine-tuning and adaptation",
     "crumbs": [
       "Overview",
       "Lectures",
-      "2 · Classical NLP"
+      "3 · Transformers for NLP"
     ]
   },
   {
@@ -578,175 +662,91 @@
     ]
   },
   {
-    "objectID": "lectures/03-transformers-nlp.html",
-    "href": "lectures/03-transformers-nlp.html",
-    "title": "3 · Transformers for NLP",
+    "objectID": "resources.html",
+    "href": "resources.html",
+    "title": "Resources",
     "section": "",
-    "text": "WarningStatus\n\n\n\nDraft outline — full content and architecture diagrams to follow. For the attention mechanism itself, see DL course · Lecture 4.",
+    "text": "Jurafsky, Martin, Speech and Language Processing (3rd ed. draft). Free: https://web.stanford.edu/~jurafsky/slp3/. The textbook.\nEisenstein, Introduction to Natural Language Processing (MIT Press, 2019). Modern survey.\nTunstall, von Werra, Wolf, Natural Language Processing with Transformers (O’Reilly, 2022). The Hugging Face book. Practical.",
     "crumbs": [
       "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
+      "Resources"
     ]
   },
   {
-    "objectID": "lectures/03-transformers-nlp.html#three-families-three-jobs",
-    "href": "lectures/03-transformers-nlp.html#three-families-three-jobs",
-    "title": "3 · Transformers for NLP",
-    "section": "Three families, three jobs",
-    "text": "Three families, three jobs\n\n\n\n\n\n\n\n\nFamily\nRepresentative\nWhat it does best\n\n\n\n\nEncoder-only\nBERT, RoBERTa, DistilBERT\nClassification, retrieval, embeddings\n\n\nDecoder-only\nGPT, Llama, Mistral, Qwen\nGeneration, instruction-following, chat\n\n\nEncoder–decoder\nT5, BART, FLAN-T5\nTranslation, summarisation, structured generation\n\n\n\nAll three use the same attention mechanism; they differ in how they combine it and what pretraining task they optimise.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/03-transformers-nlp.html#encoder-only-bert-style",
-    "href": "lectures/03-transformers-nlp.html#encoder-only-bert-style",
-    "title": "3 · Transformers for NLP",
-    "section": "Encoder-only (BERT-style)",
-    "text": "Encoder-only (BERT-style)\n\nPretraining: masked language modelling (predict 15% of tokens hidden behind [MASK]) + next-sentence prediction (BERT) or just MLM (RoBERTa).\nAttention: bidirectional — every token sees every other token.\nOutput: contextualised embeddings per token; [CLS] token’s embedding often used as sentence representation.\nUse: fine-tune the final layers (or the whole model) on your classification task.\n\nfrom transformers import AutoTokenizer, AutoModelForSequenceClassification\nmodel = AutoModelForSequenceClassification.from_pretrained(\n    \"distilbert-base-uncased\", num_labels=2\n)",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/03-transformers-nlp.html#decoder-only-gpt-style",
-    "href": "lectures/03-transformers-nlp.html#decoder-only-gpt-style",
-    "title": "3 · Transformers for NLP",
-    "section": "Decoder-only (GPT-style)",
-    "text": "Decoder-only (GPT-style)\n\nPretraining: next-token prediction (predict token t_{n+1} given t_1 \\dots t_n).\nAttention: causal — each token only sees previous tokens.\nOutput: next-token probability distribution.\nUse: zero-shot via prompting, few-shot via in-context examples, or fine-tune.\n\nThe modern LLMs (Llama, Mistral, Qwen) are all decoder-only. The design choice won because:\n\nCausal attention is a strictly simpler constraint.\nPretraining signal is dense (every position predicts the next).\nInstruction tuning on top gives chat.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/03-transformers-nlp.html#encoderdecoder-t5-style",
-    "href": "lectures/03-transformers-nlp.html#encoderdecoder-t5-style",
-    "title": "3 · Transformers for NLP",
-    "section": "Encoder–decoder (T5-style)",
-    "text": "Encoder–decoder (T5-style)\n\nPretraining: span corruption (mask spans, decoder re-generates them) or translation-like objectives.\nAttention: encoder sees input bidirectionally; decoder sees previous output tokens causally + the entire encoder output via cross-attention.\nUse: structured transformations — translate English → French, summarise article → one-paragraph summary, ask question → answer.\n\nT5’s trick was casting every NLP task as text-to-text. That unified interface is the ancestor of modern instruction-tuned LLMs.",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/03-transformers-nlp.html#when-to-pick-which",
-    "href": "lectures/03-transformers-nlp.html#when-to-pick-which",
-    "title": "3 · Transformers for NLP",
-    "section": "When to pick which",
-    "text": "When to pick which\n\n“I have labelled text, predict a label”: encoder-only (BERT / DistilBERT / RoBERTa). Smaller, cheaper, often better.\n“I need to generate text”: decoder-only (Mistral-7B / Qwen / Llama). Choose a size that fits your latency budget.\n“I have structured input-output pairs”: encoder–decoder (FLAN-T5). Often more sample-efficient than fine-tuning a decoder-only.\n“I want to retrieve similar documents”: encoder-only sentence transformer (sentence-transformers/all-MiniLM-L6-v2 or BAAI/bge-small).",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
-    ]
-  },
-  {
-    "objectID": "lectures/03-transformers-nlp.html#next",
-    "href": "lectures/03-transformers-nlp.html#next",
-    "title": "3 · Transformers for NLP",
-    "section": "Next",
-    "text": "Next\n→ Lecture 4 · Fine-tuning and adaptation",
-    "crumbs": [
-      "Overview",
-      "Lectures",
-      "3 · Transformers for NLP"
-    ]
-  },
-  {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "About this course",
+    "objectID": "resources.html#canonical-references",
+    "href": "resources.html#canonical-references",
+    "title": "Resources",
     "section": "",
-    "text": "A graduate / professional course on Natural Language Processing, delivered open-access by AIRINA Labs. Sits downstream of the Deep Learning course and alongside MLOps.",
+    "text": "Jurafsky, Martin, Speech and Language Processing (3rd ed. draft). Free: https://web.stanford.edu/~jurafsky/slp3/. The textbook.\nEisenstein, Introduction to Natural Language Processing (MIT Press, 2019). Modern survey.\nTunstall, von Werra, Wolf, Natural Language Processing with Transformers (O’Reilly, 2022). The Hugging Face book. Practical.",
     "crumbs": [
       "Overview",
-      "About"
+      "Resources"
     ]
   },
   {
-    "objectID": "about.html#scope-and-audience",
-    "href": "about.html#scope-and-audience",
-    "title": "About this course",
-    "section": "",
-    "text": "A graduate / professional course on Natural Language Processing, delivered open-access by AIRINA Labs. Sits downstream of the Deep Learning course and alongside MLOps.",
+    "objectID": "resources.html#foundational-papers",
+    "href": "resources.html#foundational-papers",
+    "title": "Resources",
+    "section": "Foundational papers",
+    "text": "Foundational papers\n\nVaswani et al. (2017) — Attention is All You Need\nDevlin et al. (2018) — BERT\nBrown et al. (2020) — GPT-3 and few-shot learning\nRaffel et al. (2019) — T5 (text-to-text framing)\nOuyang et al. (2022) — InstructGPT (RLHF pipeline)\nRafailov et al. (2023) — Direct Preference Optimisation (DPO)\nHu et al. (2021) — LoRA (low-rank adaptation)",
     "crumbs": [
       "Overview",
-      "About"
+      "Resources"
     ]
   },
   {
-    "objectID": "about.html#prerequisites",
-    "href": "about.html#prerequisites",
-    "title": "About this course",
-    "section": "Prerequisites",
-    "text": "Prerequisites\n\n\n\nTopic\nLevel needed\n\n\n\n\nDeep learning\nBackprop, transformers — see our DL course\n\n\nPython\nFluent, including virtual envs and HF ecosystem\n\n\nLinear algebra\nAttention is linear algebra in disguise",
+    "objectID": "resources.html#hugging-face-ecosystem",
+    "href": "resources.html#hugging-face-ecosystem",
+    "title": "Resources",
+    "section": "Hugging Face ecosystem",
+    "text": "Hugging Face ecosystem\n\n\n\n\n\n\n\nPackage\nRole\n\n\n\n\ntransformers\nModels, tokenizers, trainer\n\n\ndatasets\nDatasets with streaming, mapping, caching\n\n\nevaluate\nStandard metrics (BLEU, ROUGE, F1, accuracy, perplexity…)\n\n\npeft\nLoRA, prefix tuning, prompt tuning\n\n\naccelerate\nDistributed training, mixed precision\n\n\ntrl\nDPO, PPO, SFT for LLM training\n\n\nbitsandbytes\n8-bit and 4-bit quantisation\n\n\nsentence-transformers\nSentence embeddings for retrieval",
     "crumbs": [
       "Overview",
-      "About"
+      "Resources"
     ]
   },
   {
-    "objectID": "about.html#software",
-    "href": "about.html#software",
-    "title": "About this course",
-    "section": "Software",
-    "text": "Software\npip install torch transformers datasets accelerate evaluate peft\npip install matplotlib scikit-learn\nCPU is enough for inference on the small models in Lab 1 (DistilBERT, 66M params). Fine-tuning benefits from a GPU — Colab T4 or local RTX works.",
+    "objectID": "resources.html#tokenisation-references",
+    "href": "resources.html#tokenisation-references",
+    "title": "Resources",
+    "section": "Tokenisation references",
+    "text": "Tokenisation references\n\nByte-Pair Encoding (BPE): Sennrich et al. (2015). Used in GPT family.\nWordPiece: Schuster, Nakajima (2012). Used in BERT.\nSentencePiece: Kudo (2018). Used in T5, Llama.\nTiktoken (OpenAI’s BPE): https://github.com/openai/tiktoken\n\nTokenisation differs across languages. Multilingual tokenisers (XLM-R, mBERT) handle this better than English-centric ones.",
     "crumbs": [
       "Overview",
-      "About"
+      "Resources"
     ]
   },
   {
-    "objectID": "about.html#why-hugging-face",
-    "href": "about.html#why-hugging-face",
-    "title": "About this course",
-    "section": "Why Hugging Face",
-    "text": "Why Hugging Face\nWe use Hugging Face Transformers because:\n\nOne API, every pretrained model. BERT, GPT, T5, Llama, Mistral, Qwen — all accessed the same way.\nThe datasets + evaluate + peft stack. Fine-tuning, LoRA, benchmark evaluation are one-liners.\nThe hub. Pretrained models and datasets are a from_pretrained(...) away.\n\nAlternatives (Fairseq, OpenNMT, raw PyTorch) exist but are rarely the right starting point in 2026.",
+    "objectID": "resources.html#benchmarks",
+    "href": "resources.html#benchmarks",
+    "title": "Resources",
+    "section": "Benchmarks",
+    "text": "Benchmarks\n\nGLUE / SuperGLUE — classical NLP benchmark suites, now largely saturated\nMMLU — multi-task multiple-choice, popular for LLMs\nHumanEval / MBPP — code generation\nMTEB — massive text embedding benchmark (for sentence embeddings)\nBIG-Bench Hard — reasoning-heavy LLM eval\nContamination-free eval: dynamic benchmarks (LiveBench, LMSYS Arena) attempt to avoid leakage",
     "crumbs": [
       "Overview",
-      "About"
+      "Resources"
     ]
   },
   {
-    "objectID": "about.html#licence",
-    "href": "about.html#licence",
-    "title": "About this course",
-    "section": "Licence",
-    "text": "Licence\n\nContent: CC BY 4.0\nCode: MIT",
+    "objectID": "resources.html#related-airina-courses",
+    "href": "resources.html#related-airina-courses",
+    "title": "Resources",
+    "section": "Related AIRINA courses",
+    "text": "Related AIRINA courses\n\nDeep Learning — prereq\nMachine Learning — classical baselines\nMLOps — serving LLMs adds specific infra challenges\nTDA — topology on token-trajectory geometry is an active research direction",
     "crumbs": [
       "Overview",
-      "About"
+      "Resources"
     ]
   },
   {
-    "objectID": "about.html#citation",
-    "href": "about.html#citation",
-    "title": "About this course",
-    "section": "Citation",
-    "text": "Citation\n@misc{airina2026nlp,\n  title        = {Natural Language Processing},\n  author       = {{AIRINA Labs}},\n  year         = {2026},\n  howpublished = {\\url{https://airina-labs.github.io/nlp/}}\n}",
+    "objectID": "resources.html#suggested-exercise-sequence",
+    "href": "resources.html#suggested-exercise-sequence",
+    "title": "Resources",
+    "section": "Suggested exercise sequence",
+    "text": "Suggested exercise sequence\n\nReproduce Lab 1 on a non-English sentiment dataset (e.g. Amazon reviews in Spanish). Does the English-pretrained model still work zero-shot? Why / why not?\nFine-tune with LoRA (peft) instead of full FT. Compare quality, training time, memory.\nBuild a retrieval-augmented pipeline: use sentence-transformers to embed Wikipedia passages; answer questions by retrieving top-3 and feeding to an LLM.\nEvaluate three LLM prompts on the same task. Report mean + std. Compare to a single reported number.",
     "crumbs": [
       "Overview",
-      "About"
-    ]
-  },
-  {
-    "objectID": "about.html#related",
-    "href": "about.html#related",
-    "title": "About this course",
-    "section": "Related",
-    "text": "Related\n\nSister sites: Deep Learning · Machine Learning · MLOps · TDA · Linear Algebra with Julia · Numerical Analysis with Python\nFull catalogue\nNLP PDF notes (FR + EN)",
-    "crumbs": [
-      "Overview",
-      "About"
+      "Resources"
     ]
   },
   {
