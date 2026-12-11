@@ -6,6 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
+<meta name="description" content="What changes when the transformer meets natural language specifically — subword tokenisation (BPE, WordPiece, SentencePiece), positional encodings (sinusoidal, learned, RoPE, ALiBi), and the encoder-only / decoder-only / encoder-decoder trichotomy, with runnable Hugging Face code.">
 
 <title>3 · Transformers for NLP – NLP — AIRINA Labs</title>
 <style>
@@ -85,9 +86,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-8257bcfefb53ce571a305e9cff3adb0f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-a8b0219742e85bcefcb71ef9e5640123.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -535,11 +536,33 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#three-families-three-jobs" id="toc-three-families-three-jobs" class="nav-link active" data-scroll-target="#three-families-three-jobs">Three families, three jobs</a></li>
-  <li><a href="#encoder-only-bert-style" id="toc-encoder-only-bert-style" class="nav-link" data-scroll-target="#encoder-only-bert-style">Encoder-only (BERT-style)</a></li>
-  <li><a href="#decoder-only-gpt-style" id="toc-decoder-only-gpt-style" class="nav-link" data-scroll-target="#decoder-only-gpt-style">Decoder-only (GPT-style)</a></li>
-  <li><a href="#encoderdecoder-t5-style" id="toc-encoderdecoder-t5-style" class="nav-link" data-scroll-target="#encoderdecoder-t5-style">Encoder–decoder (T5-style)</a></li>
-  <li><a href="#when-to-pick-which" id="toc-when-to-pick-which" class="nav-link" data-scroll-target="#when-to-pick-which">When to pick which</a></li>
+  <li><a href="#what-youll-get-from-this-lecture" id="toc-what-youll-get-from-this-lecture" class="nav-link active" data-scroll-target="#what-youll-get-from-this-lecture">What you’ll get from this lecture</a></li>
+  <li><a href="#tokenisation-the-discrete-to-continuous-bridge" id="toc-tokenisation-the-discrete-to-continuous-bridge" class="nav-link" data-scroll-target="#tokenisation-the-discrete-to-continuous-bridge">Tokenisation: the discrete-to-continuous bridge</a>
+  <ul class="collapse">
+  <li><a href="#byte-pair-encoding-bpe" id="toc-byte-pair-encoding-bpe" class="nav-link" data-scroll-target="#byte-pair-encoding-bpe">Byte-pair encoding (BPE)</a></li>
+  <li><a href="#wordpiece" id="toc-wordpiece" class="nav-link" data-scroll-target="#wordpiece">WordPiece</a></li>
+  <li><a href="#unigram-lm-sentencepiece" id="toc-unigram-lm-sentencepiece" class="nav-link" data-scroll-target="#unigram-lm-sentencepiece">Unigram LM (SentencePiece)</a></li>
+  <li><a href="#why-vocabulary-size-is-a-real-design-choice" id="toc-why-vocabulary-size-is-a-real-design-choice" class="nav-link" data-scroll-target="#why-vocabulary-size-is-a-real-design-choice">Why vocabulary size is a real design choice</a></li>
+  </ul></li>
+  <li><a href="#positional-encoding-injecting-order-into-a-permutation-equivariant-block" id="toc-positional-encoding-injecting-order-into-a-permutation-equivariant-block" class="nav-link" data-scroll-target="#positional-encoding-injecting-order-into-a-permutation-equivariant-block">Positional encoding: injecting order into a permutation-equivariant block</a>
+  <ul class="collapse">
+  <li><a href="#sinusoidal-original-transformer" id="toc-sinusoidal-original-transformer" class="nav-link" data-scroll-target="#sinusoidal-original-transformer">Sinusoidal (original transformer)</a></li>
+  <li><a href="#learned-absolute" id="toc-learned-absolute" class="nav-link" data-scroll-target="#learned-absolute">Learned absolute</a></li>
+  <li><a href="#rotary-positional-embeddings-rope" id="toc-rotary-positional-embeddings-rope" class="nav-link" data-scroll-target="#rotary-positional-embeddings-rope">Rotary positional embeddings (RoPE)</a></li>
+  <li><a href="#alibi" id="toc-alibi" class="nav-link" data-scroll-target="#alibi">ALiBi</a></li>
+  </ul></li>
+  <li><a href="#the-three-architectural-families" id="toc-the-three-architectural-families" class="nav-link" data-scroll-target="#the-three-architectural-families">The three architectural families</a>
+  <ul class="collapse">
+  <li><a href="#encoder-only-bert-family" id="toc-encoder-only-bert-family" class="nav-link" data-scroll-target="#encoder-only-bert-family">Encoder-only (BERT family)</a></li>
+  <li><a href="#decoder-only-gpt-family" id="toc-decoder-only-gpt-family" class="nav-link" data-scroll-target="#decoder-only-gpt-family">Decoder-only (GPT family)</a></li>
+  <li><a href="#encoder-decoder-t5-family" id="toc-encoder-decoder-t5-family" class="nav-link" data-scroll-target="#encoder-decoder-t5-family">Encoder-decoder (T5 family)</a></li>
+  <li><a href="#why-the-field-consolidated-on-decoder-only" id="toc-why-the-field-consolidated-on-decoder-only" class="nav-link" data-scroll-target="#why-the-field-consolidated-on-decoder-only">Why the field consolidated on decoder-only</a></li>
+  </ul></li>
+  <li><a href="#causal-masking-whats-masked-and-why" id="toc-causal-masking-whats-masked-and-why" class="nav-link" data-scroll-target="#causal-masking-whats-masked-and-why">Causal masking: what’s masked and why</a></li>
+  <li><a href="#attention-sinks-and-long-context-strategies" id="toc-attention-sinks-and-long-context-strategies" class="nav-link" data-scroll-target="#attention-sinks-and-long-context-strategies">Attention sinks and long-context strategies</a></li>
+  <li><a href="#running-a-pretrained-model" id="toc-running-a-pretrained-model" class="nav-link" data-scroll-target="#running-a-pretrained-model">Running a pretrained model</a></li>
+  <li><a href="#honest-caveats" id="toc-honest-caveats" class="nav-link" data-scroll-target="#honest-caveats">Honest caveats</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   <li><a href="#next" id="toc-next" class="nav-link" data-scroll-target="#next">Next</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/nlp/edit/main/lectures/03-transformers-nlp.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/nlp/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
@@ -551,9 +574,14 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../lectures/01-why-nlp-is-hard.html">Lectures</a></li><li class="breadcrumb-item"><a href="../lectures/03-transformers-nlp.html">3 · Transformers for NLP</a></li></ol></nav>
 <div class="quarto-title">
 <div class="quarto-title-block"><div><h1 class="title">3 · Transformers for NLP</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
-<p class="subtitle lead">Encoder-only, decoder-only, encoder–decoder — three architectures, three use cases</p>
+<p class="subtitle lead">Tokenisation, positional encoding, and the three architectural families</p>
 </div>
 
+<div>
+  <div class="description">
+    What changes when the transformer meets natural language specifically — subword tokenisation (BPE, WordPiece, SentencePiece), positional encodings (sinusoidal, learned, RoPE, ALiBi), and the encoder-only / decoder-only / encoder-decoder trichotomy, with runnable Hugging Face code.
+  </div>
+</div>
 
 
 <div class="quarto-title-meta">
@@ -568,103 +596,235 @@ window.Quarto = {
 </header>
 
 
-<div class="callout callout-style-default callout-warning callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Status
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>Draft outline — full content and architecture diagrams to follow. For the attention mechanism itself, see <a href="https://airina-labs.github.io/deep-learning/lectures/04-transformers.html">DL course · Lecture 4</a>.</p>
-</div>
-</div>
-<section id="three-families-three-jobs" class="level2">
-<h2 class="anchored" data-anchor-id="three-families-three-jobs">Three families, three jobs</h2>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Family</th>
-<th>Representative</th>
-<th>What it does best</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><strong>Encoder-only</strong></td>
-<td>BERT, RoBERTa, DistilBERT</td>
-<td>Classification, retrieval, embeddings</td>
-</tr>
-<tr class="even">
-<td><strong>Decoder-only</strong></td>
-<td>GPT, Llama, Mistral, Qwen</td>
-<td>Generation, instruction-following, chat</td>
-</tr>
-<tr class="odd">
-<td><strong>Encoder–decoder</strong></td>
-<td>T5, BART, FLAN-T5</td>
-<td>Translation, summarisation, structured generation</td>
-</tr>
-</tbody>
-</table>
-<p>All three use the same attention mechanism; they differ in how they combine it and what pretraining task they optimise.</p>
-</section>
-<section id="encoder-only-bert-style" class="level2">
-<h2 class="anchored" data-anchor-id="encoder-only-bert-style">Encoder-only (BERT-style)</h2>
+<section id="what-youll-get-from-this-lecture" class="level2">
+<h2 class="anchored" data-anchor-id="what-youll-get-from-this-lecture">What you’ll get from this lecture</h2>
+<p>By the end of this page you’ll be able to:</p>
 <ul>
-<li><strong>Pretraining</strong>: masked language modelling (predict 15% of tokens hidden behind <code>[MASK]</code>) + next-sentence prediction (BERT) or just MLM (RoBERTa).</li>
-<li><strong>Attention</strong>: bidirectional — every token sees every other token.</li>
-<li><strong>Output</strong>: contextualised embeddings per token; <code>[CLS]</code> token’s embedding often used as sentence representation.</li>
-<li><strong>Use</strong>: fine-tune the final layers (or the whole model) on your classification task.</li>
+<li>Explain why subword tokenisation beat word-level and character-level schemes, and name the three modern algorithms (BPE, WordPiece, Unigram-LM via SentencePiece) with the design choices that distinguish them.</li>
+<li>Compare positional encoding schemes — sinusoidal, learned absolute, RoPE, ALiBi — and say why rotary and relative schemes won for language.</li>
+<li>Pick between encoder-only (BERT), decoder-only (GPT), and encoder-decoder (T5) given a task, and name the pretraining objective each uses.</li>
+<li>Load a pretrained model with Hugging Face Transformers, run a forward pass, and inspect the resulting contextual embeddings.</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoTokenizer, AutoModelForSequenceClassification</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> AutoModelForSequenceClassification.from_pretrained(</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"distilbert-base-uncased"</span>, num_labels<span class="op">=</span><span class="dv">2</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>For the attention mechanism itself — the scaled dot-product <span class="math inline">\mathrm{softmax}(QK^\top / \sqrt{d_k}) V</span>, multi-head decomposition, and the FFN sublayer — see <a href="https://airina-labs.github.io/deep-learning/lectures/04-transformers.html">DL course · Lecture 4</a>. This lecture takes the attention block as given and focuses on what the transformer stack needs to become a <em>language</em> model.</p>
 </section>
-<section id="decoder-only-gpt-style" class="level2">
-<h2 class="anchored" data-anchor-id="decoder-only-gpt-style">Decoder-only (GPT-style)</h2>
-<ul>
-<li><strong>Pretraining</strong>: next-token prediction (predict token <span class="math inline">t_{n+1}</span> given <span class="math inline">t_1 \dots t_n</span>).</li>
-<li><strong>Attention</strong>: causal — each token only sees previous tokens.</li>
-<li><strong>Output</strong>: next-token probability distribution.</li>
-<li><strong>Use</strong>: zero-shot via prompting, few-shot via in-context examples, or fine-tune.</li>
-</ul>
-<p>The modern LLMs (Llama, Mistral, Qwen) are all decoder-only. The design choice won because:</p>
+<section id="tokenisation-the-discrete-to-continuous-bridge" class="level2">
+<h2 class="anchored" data-anchor-id="tokenisation-the-discrete-to-continuous-bridge">Tokenisation: the discrete-to-continuous bridge</h2>
+<p>A transformer eats sequences of integer IDs. The tokeniser is the function from strings to ID sequences. Every architectural choice downstream depends on the vocabulary this function produces.</p>
+<p><strong>Three generations of schemes.</strong></p>
 <ol type="1">
-<li>Causal attention is a strictly simpler constraint.</li>
-<li>Pretraining signal is dense (every position predicts the next).</li>
-<li>Instruction tuning on top gives chat.</li>
+<li><strong>Word-level.</strong> Split on whitespace and punctuation; map each word to an ID. Vocabulary is huge (hundreds of thousands), out-of-vocabulary words are frequent, morphologically rich languages (Finnish, Turkish, Yoruba) blow up the tail.</li>
+<li><strong>Character-level.</strong> Vocabulary is tiny (a few hundred codepoints). No OOV. But sequences are 4-8x longer, attention is <span class="math inline">O(n^2)</span> in sequence length, and the model has to learn word-level structure from scratch.</li>
+<li><strong>Subword.</strong> Learn a vocabulary of frequent character chunks — morphemes, prefixes, common words left whole. Vocabulary is bounded (typically 30k-250k), OOV is eliminated (any string decomposes into subwords, worst case into bytes), and sequence length stays reasonable.</li>
 </ol>
+<p>Subword won because it dominates both prior schemes on the Pareto frontier of (vocabulary size, sequence length, OOV rate). Three algorithms dominate production tokenisers.</p>
+<section id="byte-pair-encoding-bpe" class="level3">
+<h3 class="anchored" data-anchor-id="byte-pair-encoding-bpe">Byte-pair encoding (BPE)</h3>
+<p>BPE was introduced for data compression by Gage (1994) and adapted to NMT by Sennrich, Haddow &amp; Birch (2016, ACL). The training procedure:</p>
+<ol type="1">
+<li>Start with the vocabulary of individual characters (or bytes).</li>
+<li>Count all adjacent symbol pairs in the corpus. Merge the most frequent pair into a new symbol.</li>
+<li>Repeat until you reach the target vocabulary size.</li>
+</ol>
+<p>The learned vocabulary mixes short common fragments with longer rare ones. At inference, BPE applies the merge rules greedily in training order.</p>
+<p><strong>Byte-level BPE</strong> — the GPT family since GPT-2 (Radford et al., 2019) — starts from the 256 raw bytes rather than Unicode codepoints. This guarantees that any UTF-8 string tokenises without an <code>&lt;UNK&gt;</code> token, including emoji, obscure scripts, and invalid UTF-8 sequences. The cost is that non-Latin scripts fragment heavily: a single Mandarin character often takes three BPE tokens.</p>
 </section>
-<section id="encoderdecoder-t5-style" class="level2">
-<h2 class="anchored" data-anchor-id="encoderdecoder-t5-style">Encoder–decoder (T5-style)</h2>
+<section id="wordpiece" class="level3">
+<h3 class="anchored" data-anchor-id="wordpiece">WordPiece</h3>
+<p>BERT’s tokeniser (Devlin et al., 2019, NAACL arXiv:1810.04805). Nearly identical to BPE in spirit but picks merges to maximise corpus likelihood under a unigram model rather than raw frequency. Continuation pieces are marked with a leading <code>##</code>:</p>
+<pre><code>"tokenisation" → ["token", "##isation"]</code></pre>
+<p>The <code>##</code> convention lets you reconstruct the original string by concatenating pieces and stripping <code>##</code>. Both WordPiece and BPE are <em>deterministic</em> and <em>left-to-right greedy</em> at inference.</p>
+</section>
+<section id="unigram-lm-sentencepiece" class="level3">
+<h3 class="anchored" data-anchor-id="unigram-lm-sentencepiece">Unigram LM (SentencePiece)</h3>
+<p>Kudo (2018, ACL arXiv:1804.10959), implemented in the SentencePiece library (Kudo &amp; Richardson, 2018, EMNLP arXiv:1808.06226). Unigram LM is top-down: start with a large seed vocabulary, iteratively prune the least-useful tokens as scored by a unigram language model over the corpus, until the target size is reached.</p>
+<p>Two advantages over BPE for multilingual settings. First, SentencePiece treats the input as a raw Unicode stream including whitespace (whitespace becomes <code>▁</code>), which removes pre-tokenisation as a separate language-dependent step. Second, Unigram LM supports <em>subword regularisation</em> (Kudo 2018): at training time, sample alternative segmentations of the same string under the unigram LM, which acts as data augmentation. T5 (Raffel et al., 2020, JMLR arXiv:1910.10683), mBART, and ALBERT use SentencePiece.</p>
+</section>
+<section id="why-vocabulary-size-is-a-real-design-choice" class="level3">
+<h3 class="anchored" data-anchor-id="why-vocabulary-size-is-a-real-design-choice">Why vocabulary size is a real design choice</h3>
+<p>Vocabulary size <span class="math inline">V</span> controls three things. The embedding matrix contributes <span class="math inline">V \cdot d</span> parameters; for Llama-3 (<span class="math inline">V = 128{,}000</span>, <span class="math inline">d = 4096</span>) that’s half a billion parameters in embedding and unembedding alone. Sequence length to represent a fixed amount of text scales inversely with the average token length, which affects latency quadratically through attention. And the softmax over output logits is <span class="math inline">O(V)</span> per step at inference, which matters for throughput.</p>
+<p>The modern trend has been <em>larger</em> vocabularies (GPT-4 and Llama-3 use ~100k-200k) to shorten sequences on non-English text and improve code tokenisation. See Petrov et al.&nbsp;(2023, NeurIPS arXiv:2305.15425) for a careful audit of tokeniser disparity across languages.</p>
+</section>
+</section>
+<section id="positional-encoding-injecting-order-into-a-permutation-equivariant-block" class="level2">
+<h2 class="anchored" data-anchor-id="positional-encoding-injecting-order-into-a-permutation-equivariant-block">Positional encoding: injecting order into a permutation-equivariant block</h2>
+<p>Attention is a set operation. Without a positional signal, <code>"dog bites man"</code> and <code>"man bites dog"</code> produce the same output (up to a permutation of the output positions). Positional encodings break the symmetry.</p>
+<section id="sinusoidal-original-transformer" class="level3">
+<h3 class="anchored" data-anchor-id="sinusoidal-original-transformer">Sinusoidal (original transformer)</h3>
+<p>Vaswani et al.&nbsp;(2017, NeurIPS arXiv:1706.03762) used fixed sinusoidal functions added to token embeddings: <span class="math display">
+\mathrm{PE}(\text{pos}, 2i) = \sin\!\left(\frac{\text{pos}}{10000^{2i/d}}\right), \qquad
+\mathrm{PE}(\text{pos}, 2i+1) = \cos\!\left(\frac{\text{pos}}{10000^{2i/d}}\right).
+</span> The claim in the paper — that sinusoidal encodings extrapolate to longer sequences than seen in training — is only partially supported empirically. In practice they generalise modestly beyond training length, then degrade.</p>
+</section>
+<section id="learned-absolute" class="level3">
+<h3 class="anchored" data-anchor-id="learned-absolute">Learned absolute</h3>
+<p>BERT and GPT-2 both learn a <span class="math inline">(\text{max\_pos} \times d)</span> embedding table. Simple, effective, but by construction cannot handle positions beyond <code>max_pos</code> — no extrapolation at all. The model also has to re-learn the fact that relative position matters more than absolute position for most linguistic phenomena.</p>
+</section>
+<section id="rotary-positional-embeddings-rope" class="level3">
+<h3 class="anchored" data-anchor-id="rotary-positional-embeddings-rope">Rotary positional embeddings (RoPE)</h3>
+<p>Su et al.&nbsp;(2021, arXiv:2104.09864; published in <em>Neurocomputing</em>, 2024). The idea: instead of adding a positional vector, <em>rotate</em> the query and key vectors by an angle proportional to their position. For a 2D feature pair <span class="math inline">(q_1, q_2)</span> at position <span class="math inline">m</span>, apply <span class="math display">
+\begin{pmatrix} q_1' \\ q_2' \end{pmatrix}
+= \begin{pmatrix} \cos m\theta &amp; -\sin m\theta \\ \sin m\theta &amp; \cos m\theta \end{pmatrix}
+\begin{pmatrix} q_1 \\ q_2 \end{pmatrix},
+</span> with <span class="math inline">\theta</span> scheme-dependent per feature pair (typically <span class="math inline">\theta_i = 10000^{-2i/d}</span>, the same frequency ladder as sinusoidal).</p>
+<p>The payoff: the dot product <span class="math inline">q_m^\top k_n</span> becomes a function of <span class="math inline">m - n</span> only, through the trigonometric identity <span class="math display">
+(R_m q)^\top (R_n k) = q^\top R_{n-m} k.
+</span> That is, RoPE makes attention <em>relative-position-aware without a learned relative bias</em>. It extrapolates reasonably with tricks like NTK-aware scaling and YaRN (Peng et al., 2023, arXiv:2309.00071). RoPE is used by Llama (1/2/3), Mistral, Qwen, DeepSeek, and most modern decoder-only models.</p>
+</section>
+<section id="alibi" class="level3">
+<h3 class="anchored" data-anchor-id="alibi">ALiBi</h3>
+<p>Press, Smith &amp; Lewis (2022, ICLR arXiv:2108.12409) — Attention with Linear Biases. Instead of modifying <span class="math inline">Q, K</span>, add a per-head linear bias to the pre-softmax attention logits: <span class="math display">
+\mathrm{logits}_{ij} = q_i^\top k_j / \sqrt{d_k} - m_h \cdot |i - j|,
+</span> with <span class="math inline">m_h</span> a fixed head-specific slope. Simpler than RoPE, with reported better length extrapolation; used by BLOOM and MPT. In practice RoPE has become the field default, but ALiBi has a clean story and competitive numbers in the regimes where it’s been tested.</p>
+<p><strong>Why relative/rotary won.</strong> Linguistic phenomena are overwhelmingly local or structural, not absolute-positional. Relative encodings match the inductive bias and extrapolate better. Learned absolute embeddings fight against the model’s own representational pressure to encode relative structure; rotary and ALiBi bake it in.</p>
+</section>
+</section>
+<section id="the-three-architectural-families" class="level2">
+<h2 class="anchored" data-anchor-id="the-three-architectural-families">The three architectural families</h2>
+<p>The attention block is the same across all three. The families differ in which tokens are allowed to attend to which, and in the pretraining objective.</p>
+<section id="encoder-only-bert-family" class="level3">
+<h3 class="anchored" data-anchor-id="encoder-only-bert-family">Encoder-only (BERT family)</h3>
 <ul>
-<li><strong>Pretraining</strong>: span corruption (mask spans, decoder re-generates them) or translation-like objectives.</li>
-<li><strong>Attention</strong>: encoder sees input bidirectionally; decoder sees previous output tokens causally + the entire encoder output via cross-attention.</li>
-<li><strong>Use</strong>: structured transformations — translate English → French, summarise article → one-paragraph summary, ask question → answer.</li>
+<li><strong>Architecture.</strong> Stack of self-attention + FFN blocks. Attention is <em>bidirectional</em>: every token attends to every other token in the sequence.</li>
+<li><strong>Pretraining objective.</strong> Masked language modelling (MLM): replace 15% of input tokens with <code>[MASK]</code> (or a random token or the same token, per the BERT recipe) and predict the original. BERT also uses next-sentence prediction; RoBERTa (Liu et al., 2019, arXiv:1907.11692) drops NSP and shows no harm.</li>
+<li><strong>Signal density.</strong> The loss fires on 15% of positions per example. Lower than causal LM’s 100%.</li>
+<li><strong>Use cases.</strong> Classification, token classification (NER, POS tagging), extractive QA, sentence embeddings (via mean-pooling or <code>[CLS]</code>), retrieval (cross-encoders and bi-encoders). Not generation — the training objective doesn’t produce left-to-right sampling behaviour.</li>
 </ul>
-<p>T5’s trick was casting every NLP task as text-to-text. That unified interface is the ancestor of modern instruction-tuned LLMs.</p>
 </section>
-<section id="when-to-pick-which" class="level2">
-<h2 class="anchored" data-anchor-id="when-to-pick-which">When to pick which</h2>
+<section id="decoder-only-gpt-family" class="level3">
+<h3 class="anchored" data-anchor-id="decoder-only-gpt-family">Decoder-only (GPT family)</h3>
 <ul>
-<li><strong>“I have labelled text, predict a label”</strong>: encoder-only (BERT / DistilBERT / RoBERTa). Smaller, cheaper, often better.</li>
-<li><strong>“I need to generate text”</strong>: decoder-only (Mistral-7B / Qwen / Llama). Choose a size that fits your latency budget.</li>
-<li><strong>“I have structured input-output pairs”</strong>: encoder–decoder (FLAN-T5). Often more sample-efficient than fine-tuning a decoder-only.</li>
-<li><strong>“I want to retrieve similar documents”</strong>: encoder-only sentence transformer (<code>sentence-transformers/all-MiniLM-L6-v2</code> or <code>BAAI/bge-small</code>).</li>
+<li><strong>Architecture.</strong> Stack of self-attention + FFN blocks. Attention is <em>causal</em>: token at position <span class="math inline">t</span> attends only to positions <span class="math inline">\le t</span>. Implemented as an additive mask: set logits <span class="math inline">m_{ij} = -\infty</span> for <span class="math inline">j &gt; i</span> before softmax.</li>
+<li><strong>Pretraining objective.</strong> Next-token prediction: given tokens <span class="math inline">x_1, \dots, x_{t-1}</span>, predict <span class="math inline">x_t</span>. Loss is the standard cross-entropy summed over all positions.</li>
+<li><strong>Signal density.</strong> Every position contributes a loss term. This is the main reason causal LM scales so well: 100% signal per example vs 15% for MLM, so more learning per FLOP of forward-backward.</li>
+<li><strong>Use cases.</strong> Generation (chat, code, summarisation via prompting), zero-shot classification via prompting, in-context learning, instruction following after post-training. The modern frontier (GPT-4, Claude, Llama-3, Gemini) is decoder-only.</li>
+</ul>
+<p>The GPT-3 paper (Brown et al., 2020, NeurIPS arXiv:2005.14165) established in-context learning — adapting to a task from a few examples in the prompt, with no gradient updates — as an emergent capability of scale. This is the behaviour that made decoder-only models the default.</p>
+</section>
+<section id="encoder-decoder-t5-family" class="level3">
+<h3 class="anchored" data-anchor-id="encoder-decoder-t5-family">Encoder-decoder (T5 family)</h3>
+<ul>
+<li><strong>Architecture.</strong> A bidirectional encoder processes the input; a causal decoder generates the output while cross-attending to encoder outputs at every decoder layer.</li>
+<li><strong>Pretraining objective.</strong> T5 uses <em>span corruption</em>: mask contiguous spans in the input (average length ~3, 15% of tokens), replace each with a sentinel <code>&lt;extra_id_i&gt;</code>, and have the decoder emit the masked spans. BART (Lewis et al., 2020, ACL arXiv:1910.13461) uses a more aggressive denoising mix (span masking, sentence permutation, document rotation).</li>
+<li><strong>Framing.</strong> T5’s key move was to cast <em>every</em> NLP task as text-to-text — classification, translation, summarisation, QA — so a single checkpoint handles them all under a common interface. This framing is the direct ancestor of instruction-tuned LLMs.</li>
+<li><strong>Use cases.</strong> Structured transformations where input and output are both text and asymmetric in length: machine translation, summarisation, structured extraction, closed-book QA, text style transfer.</li>
+</ul>
+</section>
+<section id="why-the-field-consolidated-on-decoder-only" class="level3">
+<h3 class="anchored" data-anchor-id="why-the-field-consolidated-on-decoder-only">Why the field consolidated on decoder-only</h3>
+<p>Through roughly 2021 the field expected a horses-for-courses outcome: BERT for understanding, T5 for structured transformations, GPT for generation. The consolidation on decoder-only happened for four reasons.</p>
+<ol type="1">
+<li><strong>Signal density.</strong> Causal LM trains on every token, giving more gradient per FLOP.</li>
+<li><strong>Scale compatibility.</strong> Decoder-only scales cleanly to hundreds of billions of parameters with a single loss; encoder-decoder requires balancing two stacks.</li>
+<li><strong>Instruction tuning closes the task gap.</strong> A decoder-only model post-trained on instruction data matches or beats a T5 of comparable size on T5’s home turf (translation, summarisation, structured QA). See the FLAN papers (Wei et al., 2022; Chung et al., 2022, arXiv:2210.11416).</li>
+<li><strong>Serving simplicity.</strong> One architecture, one serving stack, one KV-cache strategy.</li>
+</ol>
+<p>Encoder-only remains the right tool for discriminative tasks at low latency/cost. For classification on a labelled corpus, a fine-tuned DistilBERT often beats a 7B decoder-only on <span class="math inline">F_1</span> per dollar by an order of magnitude.</p>
+</section>
+</section>
+<section id="causal-masking-whats-masked-and-why" class="level2">
+<h2 class="anchored" data-anchor-id="causal-masking-whats-masked-and-why">Causal masking: what’s masked and why</h2>
+<p>The causal mask is additive, not multiplicative. For an attention logit matrix <span class="math inline">L \in \mathbb{R}^{n \times n}</span> with <span class="math inline">L_{ij} = q_i^\top k_j / \sqrt{d_k}</span>, apply <span class="math display">
+\tilde L_{ij} = \begin{cases} L_{ij} &amp; j \le i \\ -\infty &amp; j &gt; i \end{cases},
+</span> then softmax row-wise. Values at <span class="math inline">-\infty</span> receive zero attention weight, so position <span class="math inline">i</span> cannot peek at <span class="math inline">j &gt; i</span>. Three subtleties:</p>
+<ul>
+<li><strong>The mask applies to keys, not to the output positions.</strong> Output position <span class="math inline">i</span> is still produced; it just ignores the future when computing it.</li>
+<li><strong>During training, the entire sequence is fed in one pass; the mask prevents the loss on position <span class="math inline">i</span> from leaking the label.</strong> Without the mask, the model would trivially learn to copy <span class="math inline">x_{i+1}</span> from the key stream — the “cheating” failure mode that the mask forbids.</li>
+<li><strong>At inference, the mask is implicit.</strong> You generate left-to-right, appending one token at a time; the future doesn’t exist yet. The KV cache stores past keys and values so only one new query is computed per step.</li>
+</ul>
+</section>
+<section id="attention-sinks-and-long-context-strategies" class="level2">
+<h2 class="anchored" data-anchor-id="attention-sinks-and-long-context-strategies">Attention sinks and long-context strategies</h2>
+<p>Two phenomena that come up when you push transformers beyond their training length.</p>
+<p><strong>Attention sinks.</strong> Xiao et al.&nbsp;(2024, ICLR arXiv:2309.17453) observed that decoder-only models reserve large attention weights for the first few tokens of a sequence, apparently as a dumping ground for probability mass that would otherwise bleed into later tokens. If you truncate the first few tokens (as in a naive streaming setup), quality collapses. Their StreamingLLM fix is to keep a few “sink” tokens in the KV cache permanently.</p>
+<p><strong>Long context.</strong> Three non-mutually-exclusive strategies:</p>
+<ul>
+<li><em>Architectural extension.</em> RoPE with NTK-aware scaling or YaRN rotates frequencies to stretch position encoding further than training. Cheap at inference; needs some fine-tuning to recover quality.</li>
+<li><em>Sparse / linear attention.</em> Longformer (sliding window + global tokens), BigBird, FlashAttention-2 for memory, state-space hybrids like Mamba (Gu &amp; Dao, 2024, arXiv:2312.00752) and hybrid architectures.</li>
+<li><em>Retrieval.</em> Sidestep the problem — pull relevant chunks into context on demand instead of pushing context length.</li>
+</ul>
+<p>Long context is a moving target; “state of the art” at any given month is unlikely to be stable, so cite dates when you quote capability.</p>
+</section>
+<section id="running-a-pretrained-model" class="level2">
+<h2 class="anchored" data-anchor-id="running-a-pretrained-model">Running a pretrained model</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Treating this as: teaching/demo code. Comments are heavier than production would warrant.</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> __future__ <span class="im">import</span> annotations</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoTokenizer, AutoModel</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Load tokeniser + model.  AutoModel returns the bare encoder — no task head.</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>tokenizer <span class="op">=</span> AutoTokenizer.from_pretrained(<span class="st">"bert-base-uncased"</span>)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> AutoModel.from_pretrained(<span class="st">"bert-base-uncased"</span>)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>model.<span class="bu">eval</span>()</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Tokenise a sentence.</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>sentence <span class="op">=</span> <span class="st">"Transformers made tokenisation visible again."</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>encoded <span class="op">=</span> tokenizer(sentence, return_tensors<span class="op">=</span><span class="st">"pt"</span>)</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="co"># encoded is a BatchEncoding: input_ids (1, n), attention_mask (1, n), token_type_ids (1, n)</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Inspect the pieces that WordPiece produced.</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>pieces <span class="op">=</span> tokenizer.convert_ids_to_tokens(encoded[<span class="st">"input_ids"</span>][<span class="dv">0</span>])</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(pieces)</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co"># ['[CLS]', 'transformers', 'made', 'token', '##isation', 'visible', 'again', '.', '[SEP]']</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Forward pass to get contextual embeddings.</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> torch.no_grad():</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    outputs <span class="op">=</span> model(<span class="op">**</span>encoded)</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="co"># outputs.last_hidden_state has shape (batch, seq_len, hidden=768) for bert-base.</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="co"># outputs.pooler_output has shape (batch, 768) — the [CLS] embedding passed through a tanh.</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>hidden <span class="op">=</span> outputs.last_hidden_state</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(hidden.shape)         <span class="co"># torch.Size([1, 9, 768])</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="co"># 5. Sentence embedding by mean-pooling over non-padding tokens.</span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>mask <span class="op">=</span> encoded[<span class="st">"attention_mask"</span>].unsqueeze(<span class="op">-</span><span class="dv">1</span>).<span class="bu">float</span>()</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>mean_emb <span class="op">=</span> (hidden <span class="op">*</span> mask).<span class="bu">sum</span>(<span class="dv">1</span>) <span class="op">/</span> mask.<span class="bu">sum</span>(<span class="dv">1</span>).clamp(<span class="bu">min</span><span class="op">=</span><span class="fl">1e-9</span>)</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(mean_emb.shape)       <span class="co"># torch.Size([1, 768])</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Two things to note. First, <code>pooler_output</code> is a legacy artifact of BERT’s NSP head; it’s a <code>tanh(Linear([CLS]))</code> layer and is <em>not</em> what most modern sentence-embedding work uses. For retrieval or semantic similarity, use mean-pooling (as above) or a dedicated model (<code>sentence-transformers/all-MiniLM-L6-v2</code>). Second, a decoder-only model from the same library looks almost identical — swap <code>AutoModel.from_pretrained("gpt2")</code> and remove <code>token_type_ids</code> from the forward call. The common <code>AutoModel</code> API hides most of the family difference.</p>
+<p>A text-to-text (encoder-decoder) model exposes a <code>.generate()</code> method for inference:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> T5Tokenizer, T5ForConditionalGeneration</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>tok <span class="op">=</span> T5Tokenizer.from_pretrained(<span class="st">"t5-small"</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>mdl <span class="op">=</span> T5ForConditionalGeneration.from_pretrained(<span class="st">"t5-small"</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>inputs <span class="op">=</span> tok(<span class="st">"translate English to French: the model is loading."</span>, return_tensors<span class="op">=</span><span class="st">"pt"</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>output_ids <span class="op">=</span> mdl.generate(<span class="op">**</span>inputs, max_new_tokens<span class="op">=</span><span class="dv">32</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(tok.decode(output_ids[<span class="dv">0</span>], skip_special_tokens<span class="op">=</span><span class="va">True</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="honest-caveats" class="level2">
+<h2 class="anchored" data-anchor-id="honest-caveats">Honest caveats</h2>
+<p>Several claims in this lecture are tighter than the research literature actually supports. In the interest of calibration:</p>
+<ul>
+<li>“Decoder-only won” is a <em>de facto</em> observation about the frontier model lineup, not a theorem. Encoder-decoder models remain competitive on translation and structured tasks when trained at matched compute; the field consolidated partly for engineering reasons (one architecture, one serving stack). See Tay et al.&nbsp;(2023, arXiv:2207.10551) for a careful cross-family comparison under matched compute.</li>
+<li>RoPE’s extrapolation behaviour is sensitive to base frequency, training length, and scaling scheme. Published numbers for “works up to context length <span class="math inline">N</span>” are not comparable across papers unless the scaling scheme and the eval are identical.</li>
+<li>BPE, WordPiece, and Unigram-LM produce <em>different</em> vocabularies on the same corpus. Claims that one is strictly better are usually under-specified; what matters is the pair (tokeniser, downstream task, language mix).</li>
+<li>Tokeniser disparity across languages is a measurable fairness issue: the same semantic content costs 2-5x more tokens in many African and Asian languages than in English, which translates directly into higher API cost and worse context-length utility (Petrov et al., 2023).</li>
+<li>All embeddings produced by a pretrained encoder inherit the biases of its training data. Using cosine similarity of BERT embeddings as a proxy for semantic similarity imports whatever BERT’s training corpus taught it about meaning, including gender, racial, and cultural biases documented in Bolukbasi et al.&nbsp;(2016) and many subsequent papers.</li>
+</ul>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><strong>Vaswani, A., Shazeer, N., Parmar, N., et al.</strong> (2017). “Attention Is All You Need.” <em>NeurIPS</em>. arXiv:1706.03762. [canonical]</li>
+<li><strong>Devlin, J., Chang, M.-W., Lee, K., &amp; Toutanova, K.</strong> (2019). “BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding.” <em>NAACL-HLT</em>. arXiv:1810.04805. [canonical]</li>
+<li><strong>Radford, A., Wu, J., Child, R., et al.</strong> (2019). “Language Models are Unsupervised Multitask Learners.” OpenAI technical report (GPT-2). [canonical, non-peer-reviewed]</li>
+<li><strong>Brown, T., Mann, B., Ryder, N., et al.</strong> (2020). “Language Models are Few-Shot Learners.” <em>NeurIPS</em> (GPT-3). arXiv:2005.14165. [canonical]</li>
+<li><strong>Raffel, C., Shazeer, N., Roberts, A., et al.</strong> (2020). “Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer.” <em>JMLR</em> 21:140 (T5). arXiv:1910.10683. [canonical]</li>
+<li><strong>Lewis, M., Liu, Y., Goyal, N., et al.</strong> (2020). “BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension.” <em>ACL</em>. arXiv:1910.13461. [canonical]</li>
+<li><strong>Liu, Y., Ott, M., Goyal, N., et al.</strong> (2019). “RoBERTa: A Robustly Optimized BERT Pretraining Approach.” arXiv:1907.11692. [preprint, widely cited]</li>
+<li><strong>Sennrich, R., Haddow, B., &amp; Birch, A.</strong> (2016). “Neural Machine Translation of Rare Words with Subword Units.” <em>ACL</em>. arXiv:1508.07909. [canonical]</li>
+<li><strong>Kudo, T.</strong> (2018). “Subword Regularization: Improving Neural Network Translation Models with Multiple Subword Candidates.” <em>ACL</em>. arXiv:1804.10959. [canonical]</li>
+<li><strong>Kudo, T. &amp; Richardson, J.</strong> (2018). “SentencePiece: A simple and language independent subword tokenizer and detokenizer.” <em>EMNLP demo</em>. arXiv:1808.06226. [canonical]</li>
+<li><strong>Su, J., Lu, Y., Pan, S., et al.</strong> (2021/2024). “RoFormer: Enhanced Transformer with Rotary Position Embedding.” <em>Neurocomputing</em>. arXiv:2104.09864. [frontier, now canonical in practice]</li>
+<li><strong>Press, O., Smith, N. A., &amp; Lewis, M.</strong> (2022). “Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation.” <em>ICLR</em>. arXiv:2108.12409. [canonical]</li>
+<li><strong>Peng, B., Quesnelle, J., Fan, H., &amp; Shippole, E.</strong> (2023). “YaRN: Efficient Context Window Extension of Large Language Models.” arXiv:2309.00071. [preprint, widely used]</li>
+<li><strong>Xiao, G., Tian, Y., Chen, B., Han, S., &amp; Lewis, M.</strong> (2024). “Efficient Streaming Language Models with Attention Sinks.” <em>ICLR</em>. arXiv:2309.17453. [frontier, ≤24mo]</li>
+<li><strong>Tay, Y., Dehghani, M., Tran, V. Q., et al.</strong> (2023). “UL2: Unifying Language Learning Paradigms.” <em>ICLR</em>. arXiv:2205.05131. [frontier]</li>
+<li><strong>Petrov, A., La Malfa, E., Torr, P., &amp; Bibi, A.</strong> (2023). “Language Model Tokenizers Introduce Unfairness Between Languages.” <em>NeurIPS</em>. arXiv:2305.15425. [frontier]</li>
 </ul>
 </section>
 <section id="next" class="level2">
 <h2 class="anchored" data-anchor-id="next">Next</h2>
-<p>→ <a href="../lectures/04-fine-tuning.html">Lecture 4 · Fine-tuning and adaptation</a></p>
+<p>→ <a href="../lectures/04-fine-tuning.html">Lecture 4 · Fine-tuning and adaptation</a> — from the pretrained checkpoint to a model that does your task.</p>
 
 
 <!-- -->
@@ -1259,71 +1419,261 @@ window.Quarto = {
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "3 · Transformers for NLP"</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Encoder-only, decoder-only, encoder–decoder — three architectures, three use cases"</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">### Status</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>Draft outline — full content and architecture diagrams to follow. For the attention mechanism itself, see <span class="co">[</span><span class="ot">DL course · Lecture 4</span><span class="co">](https://airina-labs.github.io/deep-learning/lectures/04-transformers.html)</span>.</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">## Three families, three jobs</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Family <span class="pp">|</span> Representative <span class="pp">|</span> What it does best <span class="pp">|</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Encoder-only** <span class="pp">|</span> BERT, RoBERTa, DistilBERT <span class="pp">|</span> Classification, retrieval, embeddings <span class="pp">|</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Decoder-only** <span class="pp">|</span> GPT, Llama, Mistral, Qwen <span class="pp">|</span> Generation, instruction-following, chat <span class="pp">|</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Encoder–decoder** <span class="pp">|</span> T5, BART, FLAN-T5 <span class="pp">|</span> Translation, summarisation, structured generation <span class="pp">|</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>All three use the same attention mechanism; they differ in how they combine it and what pretraining task they optimise.</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="fu">## Encoder-only (BERT-style)</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pretraining**: masked language modelling (predict 15% of tokens hidden behind <span class="in">`[MASK]`</span>) + next-sentence prediction (BERT) or just MLM (RoBERTa).</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Attention**: bidirectional — every token sees every other token.</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Output**: contextualised embeddings per token; <span class="in">`[CLS]`</span> token's embedding often used as sentence representation.</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Use**: fine-tune the final layers (or the whole model) on your classification task.</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoTokenizer, AutoModelForSequenceClassification</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> AutoModelForSequenceClassification.from_pretrained(</span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>    <span class="st">"distilbert-base-uncased"</span>, num_labels<span class="op">=</span><span class="dv">2</span></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="fu">## Decoder-only (GPT-style)</span></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pretraining**: next-token prediction (predict token $t_{n+1}$ given $t_1 \dots t_n$).</span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Attention**: causal — each token only sees previous tokens.</span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Output**: next-token probability distribution.</span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Use**: zero-shot via prompting, few-shot via in-context examples, or fine-tune.</span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>The modern LLMs (Llama, Mistral, Qwen) are all decoder-only. The design choice won because:</span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Causal attention is a strictly simpler constraint.</span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Pretraining signal is dense (every position predicts the next).</span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Instruction tuning on top gives chat.</span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a><span class="fu">## Encoder–decoder (T5-style)</span></span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pretraining**: span corruption (mask spans, decoder re-generates them) or translation-like objectives.</span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Attention**: encoder sees input bidirectionally; decoder sees previous output tokens causally + the entire encoder output via cross-attention.</span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Use**: structured transformations — translate English → French, summarise article → one-paragraph summary, ask question → answer.</span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>T5's trick was casting every NLP task as text-to-text. That unified interface is the ancestor of modern instruction-tuned LLMs.</span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a><span class="fu">## When to pick which</span></span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**"I have labelled text, predict a label"**: encoder-only (BERT / DistilBERT / RoBERTa). Smaller, cheaper, often better.</span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**"I need to generate text"**: decoder-only (Mistral-7B / Qwen / Llama). Choose a size that fits your latency budget.</span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**"I have structured input-output pairs"**: encoder–decoder (FLAN-T5). Often more sample-efficient than fine-tuning a decoder-only.</span>
-<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**"I want to retrieve similar documents"**: encoder-only sentence transformer (<span class="in">`sentence-transformers/all-MiniLM-L6-v2`</span> or <span class="in">`BAAI/bge-small`</span>).</span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 4 · Fine-tuning and adaptation</span><span class="co">](04-fine-tuning.qmd)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "3 · Transformers for NLP"</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Tokenisation, positional encoding, and the three architectural families"</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "What changes when the transformer meets natural language specifically — subword tokenisation (BPE, WordPiece, SentencePiece), positional encodings (sinusoidal, learned, RoPE, ALiBi), and the encoder-only / decoder-only / encoder-decoder trichotomy, with runnable Hugging Face code."</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What you'll get from this lecture</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>By the end of this page you'll be able to:</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Explain why subword tokenisation beat word-level and character-level schemes, and name the three modern algorithms (BPE, WordPiece, Unigram-LM via SentencePiece) with the design choices that distinguish them.</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Compare positional encoding schemes — sinusoidal, learned absolute, RoPE, ALiBi — and say why rotary and relative schemes won for language.</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Pick between encoder-only (BERT), decoder-only (GPT), and encoder-decoder (T5) given a task, and name the pretraining objective each uses.</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Load a pretrained model with Hugging Face Transformers, run a forward pass, and inspect the resulting contextual embeddings.</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>For the attention mechanism itself — the scaled dot-product $\mathrm{softmax}(QK^\top / \sqrt{d_k}) V$, multi-head decomposition, and the FFN sublayer — see <span class="co">[</span><span class="ot">DL course · Lecture 4</span><span class="co">](https://airina-labs.github.io/deep-learning/lectures/04-transformers.html)</span>. This lecture takes the attention block as given and focuses on what the transformer stack needs to become a *language* model.</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="fu">## Tokenisation: the discrete-to-continuous bridge</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>A transformer eats sequences of integer IDs. The tokeniser is the function from strings to ID sequences. Every architectural choice downstream depends on the vocabulary this function produces.</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>**Three generations of schemes.**</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Word-level.** Split on whitespace and punctuation; map each word to an ID. Vocabulary is huge (hundreds of thousands), out-of-vocabulary words are frequent, morphologically rich languages (Finnish, Turkish, Yoruba) blow up the tail.</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Character-level.** Vocabulary is tiny (a few hundred codepoints). No OOV. But sequences are 4-8x longer, attention is $O(n^2)$ in sequence length, and the model has to learn word-level structure from scratch.</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Subword.** Learn a vocabulary of frequent character chunks — morphemes, prefixes, common words left whole. Vocabulary is bounded (typically 30k-250k), OOV is eliminated (any string decomposes into subwords, worst case into bytes), and sequence length stays reasonable.</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>Subword won because it dominates both prior schemes on the Pareto frontier of (vocabulary size, sequence length, OOV rate). Three algorithms dominate production tokenisers.</span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a><span class="fu">### Byte-pair encoding (BPE)</span></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>BPE was introduced for data compression by Gage (1994) and adapted to NMT by Sennrich, Haddow &amp; Birch (2016, ACL). The training procedure:</span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Start with the vocabulary of individual characters (or bytes).</span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Count all adjacent symbol pairs in the corpus. Merge the most frequent pair into a new symbol.</span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Repeat until you reach the target vocabulary size.</span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>The learned vocabulary mixes short common fragments with longer rare ones. At inference, BPE applies the merge rules greedily in training order.</span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>**Byte-level BPE** — the GPT family since GPT-2 (Radford et al., 2019) — starts from the 256 raw bytes rather than Unicode codepoints. This guarantees that any UTF-8 string tokenises without an <span class="in">`&lt;UNK&gt;`</span> token, including emoji, obscure scripts, and invalid UTF-8 sequences. The cost is that non-Latin scripts fragment heavily: a single Mandarin character often takes three BPE tokens.</span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a><span class="fu">### WordPiece</span></span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>BERT's tokeniser (Devlin et al., 2019, NAACL arXiv:1810.04805). Nearly identical to BPE in spirit but picks merges to maximise corpus likelihood under a unigram model rather than raw frequency. Continuation pieces are marked with a leading <span class="in">`##`</span>:</span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a><span class="in">"tokenisation" → ["token", "##isation"]</span></span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>The <span class="in">`##`</span> convention lets you reconstruct the original string by concatenating pieces and stripping <span class="in">`##`</span>. Both WordPiece and BPE are *deterministic* and *left-to-right greedy* at inference.</span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a><span class="fu">### Unigram LM (SentencePiece)</span></span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>Kudo (2018, ACL arXiv:1804.10959), implemented in the SentencePiece library (Kudo &amp; Richardson, 2018, EMNLP arXiv:1808.06226). Unigram LM is top-down: start with a large seed vocabulary, iteratively prune the least-useful tokens as scored by a unigram language model over the corpus, until the target size is reached.</span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a>Two advantages over BPE for multilingual settings. First, SentencePiece treats the input as a raw Unicode stream including whitespace (whitespace becomes <span class="in">`▁`</span>), which removes pre-tokenisation as a separate language-dependent step. Second, Unigram LM supports *subword regularisation* (Kudo 2018): at training time, sample alternative segmentations of the same string under the unigram LM, which acts as data augmentation. T5 (Raffel et al., 2020, JMLR arXiv:1910.10683), mBART, and ALBERT use SentencePiece.</span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a><span class="fu">### Why vocabulary size is a real design choice</span></span>
+<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a>Vocabulary size $V$ controls three things. The embedding matrix contributes $V \cdot d$ parameters; for Llama-3 ($V = 128{,}000$, $d = 4096$) that's half a billion parameters in embedding and unembedding alone. Sequence length to represent a fixed amount of text scales inversely with the average token length, which affects latency quadratically through attention. And the softmax over output logits is $O(V)$ per step at inference, which matters for throughput.</span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a>The modern trend has been *larger* vocabularies (GPT-4 and Llama-3 use ~100k-200k) to shorten sequences on non-English text and improve code tokenisation. See Petrov et al. (2023, NeurIPS arXiv:2305.15425) for a careful audit of tokeniser disparity across languages.</span>
+<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a><span class="fu">## Positional encoding: injecting order into a permutation-equivariant block</span></span>
+<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a>Attention is a set operation. Without a positional signal, <span class="in">`"dog bites man"`</span> and <span class="in">`"man bites dog"`</span> produce the same output (up to a permutation of the output positions). Positional encodings break the symmetry.</span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a><span class="fu">### Sinusoidal (original transformer)</span></span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>Vaswani et al. (2017, NeurIPS arXiv:1706.03762) used fixed sinusoidal functions added to token embeddings:</span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a>\mathrm{PE}(\text{pos}, 2i) = \sin<span class="sc">\!</span>\left(\frac{\text{pos}}{10000^{2i/d}}\right), \qquad</span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a>\mathrm{PE}(\text{pos}, 2i+1) = \cos<span class="sc">\!</span>\left(\frac{\text{pos}}{10000^{2i/d}}\right).</span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a>The claim in the paper — that sinusoidal encodings extrapolate to longer sequences than seen in training — is only partially supported empirically. In practice they generalise modestly beyond training length, then degrade.</span>
+<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a><span class="fu">### Learned absolute</span></span>
+<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a>BERT and GPT-2 both learn a $(\text{max<span class="sc">\_</span>pos} \times d)$ embedding table. Simple, effective, but by construction cannot handle positions beyond <span class="in">`max_pos`</span> — no extrapolation at all. The model also has to re-learn the fact that relative position matters more than absolute position for most linguistic phenomena.</span>
+<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a><span class="fu">### Rotary positional embeddings (RoPE)</span></span>
+<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a>Su et al. (2021, arXiv:2104.09864; published in *Neurocomputing*, 2024). The idea: instead of adding a positional vector, *rotate* the query and key vectors by an angle proportional to their position. For a 2D feature pair $(q_1, q_2)$ at position $m$, apply</span>
+<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a>\begin{pmatrix} q_1' <span class="sc">\\</span> q_2' \end{pmatrix}</span>
+<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a>= \begin{pmatrix} \cos m\theta &amp; -\sin m\theta <span class="sc">\\</span> \sin m\theta &amp; \cos m\theta \end{pmatrix}</span>
+<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a>\begin{pmatrix} q_1 <span class="sc">\\</span> q_2 \end{pmatrix},</span>
+<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a>with $\theta$ scheme-dependent per feature pair (typically $\theta_i = 10000^{-2i/d}$, the same frequency ladder as sinusoidal).</span>
+<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a>The payoff: the dot product $q_m^\top k_n$ becomes a function of $m - n$ only, through the trigonometric identity</span>
+<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a>(R_m q)^\top (R_n k) = q^\top R_{n-m} k.</span>
+<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a>That is, RoPE makes attention *relative-position-aware without a learned relative bias*. It extrapolates reasonably with tricks like NTK-aware scaling and YaRN (Peng et al., 2023, arXiv:2309.00071). RoPE is used by Llama (1/2/3), Mistral, Qwen, DeepSeek, and most modern decoder-only models.</span>
+<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a><span class="fu">### ALiBi</span></span>
+<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a>Press, Smith &amp; Lewis (2022, ICLR arXiv:2108.12409) — Attention with Linear Biases. Instead of modifying $Q, K$, add a per-head linear bias to the pre-softmax attention logits:</span>
+<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a>\mathrm{logits}_{ij} = q_i^\top k_j / \sqrt{d_k} - m_h \cdot |i - j|,</span>
+<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>with $m_h$ a fixed head-specific slope. Simpler than RoPE, with reported better length extrapolation; used by BLOOM and MPT. In practice RoPE has become the field default, but ALiBi has a clean story and competitive numbers in the regimes where it's been tested.</span>
+<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a>**Why relative/rotary won.** Linguistic phenomena are overwhelmingly local or structural, not absolute-positional. Relative encodings match the inductive bias and extrapolate better. Learned absolute embeddings fight against the model's own representational pressure to encode relative structure; rotary and ALiBi bake it in.</span>
+<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a><span class="fu">## The three architectural families</span></span>
+<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a>The attention block is the same across all three. The families differ in which tokens are allowed to attend to which, and in the pretraining objective.</span>
+<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a><span class="fu">### Encoder-only (BERT family)</span></span>
+<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Architecture.** Stack of self-attention + FFN blocks. Attention is *bidirectional*: every token attends to every other token in the sequence.</span>
+<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pretraining objective.** Masked language modelling (MLM): replace 15% of input tokens with <span class="in">`[MASK]`</span> (or a random token or the same token, per the BERT recipe) and predict the original. BERT also uses next-sentence prediction; RoBERTa (Liu et al., 2019, arXiv:1907.11692) drops NSP and shows no harm.</span>
+<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Signal density.** The loss fires on 15% of positions per example. Lower than causal LM's 100%.</span>
+<span id="cb4-116"><a href="#cb4-116" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Use cases.** Classification, token classification (NER, POS tagging), extractive QA, sentence embeddings (via mean-pooling or <span class="in">`[CLS]`</span>), retrieval (cross-encoders and bi-encoders). Not generation — the training objective doesn't produce left-to-right sampling behaviour.</span>
+<span id="cb4-117"><a href="#cb4-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-118"><a href="#cb4-118" aria-hidden="true" tabindex="-1"></a><span class="fu">### Decoder-only (GPT family)</span></span>
+<span id="cb4-119"><a href="#cb4-119" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-120"><a href="#cb4-120" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Architecture.** Stack of self-attention + FFN blocks. Attention is *causal*: token at position $t$ attends only to positions $\le t$. Implemented as an additive mask: set logits $m_{ij} = -\infty$ for $j &gt; i$ before softmax.</span>
+<span id="cb4-121"><a href="#cb4-121" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pretraining objective.** Next-token prediction: given tokens $x_1, \dots, x_{t-1}$, predict $x_t$. Loss is the standard cross-entropy summed over all positions.</span>
+<span id="cb4-122"><a href="#cb4-122" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Signal density.** Every position contributes a loss term. This is the main reason causal LM scales so well: 100% signal per example vs 15% for MLM, so more learning per FLOP of forward-backward.</span>
+<span id="cb4-123"><a href="#cb4-123" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Use cases.** Generation (chat, code, summarisation via prompting), zero-shot classification via prompting, in-context learning, instruction following after post-training. The modern frontier (GPT-4, Claude, Llama-3, Gemini) is decoder-only.</span>
+<span id="cb4-124"><a href="#cb4-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-125"><a href="#cb4-125" aria-hidden="true" tabindex="-1"></a>The GPT-3 paper (Brown et al., 2020, NeurIPS arXiv:2005.14165) established in-context learning — adapting to a task from a few examples in the prompt, with no gradient updates — as an emergent capability of scale. This is the behaviour that made decoder-only models the default.</span>
+<span id="cb4-126"><a href="#cb4-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-127"><a href="#cb4-127" aria-hidden="true" tabindex="-1"></a><span class="fu">### Encoder-decoder (T5 family)</span></span>
+<span id="cb4-128"><a href="#cb4-128" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-129"><a href="#cb4-129" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Architecture.** A bidirectional encoder processes the input; a causal decoder generates the output while cross-attending to encoder outputs at every decoder layer.</span>
+<span id="cb4-130"><a href="#cb4-130" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pretraining objective.** T5 uses *span corruption*: mask contiguous spans in the input (average length ~3, 15% of tokens), replace each with a sentinel <span class="in">`&lt;extra_id_i&gt;`</span>, and have the decoder emit the masked spans. BART (Lewis et al., 2020, ACL arXiv:1910.13461) uses a more aggressive denoising mix (span masking, sentence permutation, document rotation).</span>
+<span id="cb4-131"><a href="#cb4-131" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Framing.** T5's key move was to cast *every* NLP task as text-to-text — classification, translation, summarisation, QA — so a single checkpoint handles them all under a common interface. This framing is the direct ancestor of instruction-tuned LLMs.</span>
+<span id="cb4-132"><a href="#cb4-132" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Use cases.** Structured transformations where input and output are both text and asymmetric in length: machine translation, summarisation, structured extraction, closed-book QA, text style transfer.</span>
+<span id="cb4-133"><a href="#cb4-133" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-134"><a href="#cb4-134" aria-hidden="true" tabindex="-1"></a><span class="fu">### Why the field consolidated on decoder-only</span></span>
+<span id="cb4-135"><a href="#cb4-135" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-136"><a href="#cb4-136" aria-hidden="true" tabindex="-1"></a>Through roughly 2021 the field expected a horses-for-courses outcome: BERT for understanding, T5 for structured transformations, GPT for generation. The consolidation on decoder-only happened for four reasons.</span>
+<span id="cb4-137"><a href="#cb4-137" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-138"><a href="#cb4-138" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Signal density.** Causal LM trains on every token, giving more gradient per FLOP.</span>
+<span id="cb4-139"><a href="#cb4-139" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Scale compatibility.** Decoder-only scales cleanly to hundreds of billions of parameters with a single loss; encoder-decoder requires balancing two stacks.</span>
+<span id="cb4-140"><a href="#cb4-140" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Instruction tuning closes the task gap.** A decoder-only model post-trained on instruction data matches or beats a T5 of comparable size on T5's home turf (translation, summarisation, structured QA). See the FLAN papers (Wei et al., 2022; Chung et al., 2022, arXiv:2210.11416).</span>
+<span id="cb4-141"><a href="#cb4-141" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**Serving simplicity.** One architecture, one serving stack, one KV-cache strategy.</span>
+<span id="cb4-142"><a href="#cb4-142" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-143"><a href="#cb4-143" aria-hidden="true" tabindex="-1"></a>Encoder-only remains the right tool for discriminative tasks at low latency/cost. For classification on a labelled corpus, a fine-tuned DistilBERT often beats a 7B decoder-only on $F_1$ per dollar by an order of magnitude.</span>
+<span id="cb4-144"><a href="#cb4-144" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-145"><a href="#cb4-145" aria-hidden="true" tabindex="-1"></a><span class="fu">## Causal masking: what's masked and why</span></span>
+<span id="cb4-146"><a href="#cb4-146" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-147"><a href="#cb4-147" aria-hidden="true" tabindex="-1"></a>The causal mask is additive, not multiplicative. For an attention logit matrix $L \in \mathbb{R}^{n \times n}$ with $L_{ij} = q_i^\top k_j / \sqrt{d_k}$, apply</span>
+<span id="cb4-148"><a href="#cb4-148" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-149"><a href="#cb4-149" aria-hidden="true" tabindex="-1"></a>\tilde L_{ij} = \begin{cases} L_{ij} &amp; j \le i <span class="sc">\\</span> -\infty &amp; j &gt; i \end{cases},</span>
+<span id="cb4-150"><a href="#cb4-150" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-151"><a href="#cb4-151" aria-hidden="true" tabindex="-1"></a>then softmax row-wise. Values at $-\infty$ receive zero attention weight, so position $i$ cannot peek at $j &gt; i$. Three subtleties:</span>
+<span id="cb4-152"><a href="#cb4-152" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-153"><a href="#cb4-153" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The mask applies to keys, not to the output positions.** Output position $i$ is still produced; it just ignores the future when computing it.</span>
+<span id="cb4-154"><a href="#cb4-154" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**During training, the entire sequence is fed in one pass; the mask prevents the loss on position $i$ from leaking the label.** Without the mask, the model would trivially learn to copy $x_{i+1}$ from the key stream — the "cheating" failure mode that the mask forbids.</span>
+<span id="cb4-155"><a href="#cb4-155" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**At inference, the mask is implicit.** You generate left-to-right, appending one token at a time; the future doesn't exist yet. The KV cache stores past keys and values so only one new query is computed per step.</span>
+<span id="cb4-156"><a href="#cb4-156" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-157"><a href="#cb4-157" aria-hidden="true" tabindex="-1"></a><span class="fu">## Attention sinks and long-context strategies</span></span>
+<span id="cb4-158"><a href="#cb4-158" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-159"><a href="#cb4-159" aria-hidden="true" tabindex="-1"></a>Two phenomena that come up when you push transformers beyond their training length.</span>
+<span id="cb4-160"><a href="#cb4-160" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-161"><a href="#cb4-161" aria-hidden="true" tabindex="-1"></a>**Attention sinks.** Xiao et al. (2024, ICLR arXiv:2309.17453) observed that decoder-only models reserve large attention weights for the first few tokens of a sequence, apparently as a dumping ground for probability mass that would otherwise bleed into later tokens. If you truncate the first few tokens (as in a naive streaming setup), quality collapses. Their StreamingLLM fix is to keep a few "sink" tokens in the KV cache permanently.</span>
+<span id="cb4-162"><a href="#cb4-162" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-163"><a href="#cb4-163" aria-hidden="true" tabindex="-1"></a>**Long context.** Three non-mutually-exclusive strategies:</span>
+<span id="cb4-164"><a href="#cb4-164" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-165"><a href="#cb4-165" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*Architectural extension.* RoPE with NTK-aware scaling or YaRN rotates frequencies to stretch position encoding further than training. Cheap at inference; needs some fine-tuning to recover quality.</span>
+<span id="cb4-166"><a href="#cb4-166" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*Sparse / linear attention.* Longformer (sliding window + global tokens), BigBird, FlashAttention-2 for memory, state-space hybrids like Mamba (Gu &amp; Dao, 2024, arXiv:2312.00752) and hybrid architectures.</span>
+<span id="cb4-167"><a href="#cb4-167" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>*Retrieval.* Sidestep the problem — pull relevant chunks into context on demand instead of pushing context length.</span>
+<span id="cb4-168"><a href="#cb4-168" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-169"><a href="#cb4-169" aria-hidden="true" tabindex="-1"></a>Long context is a moving target; "state of the art" at any given month is unlikely to be stable, so cite dates when you quote capability.</span>
+<span id="cb4-170"><a href="#cb4-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-171"><a href="#cb4-171" aria-hidden="true" tabindex="-1"></a><span class="fu">## Running a pretrained model</span></span>
+<span id="cb4-172"><a href="#cb4-172" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-173"><a href="#cb4-173" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
+<span id="cb4-174"><a href="#cb4-174" aria-hidden="true" tabindex="-1"></a><span class="co"># Treating this as: teaching/demo code. Comments are heavier than production would warrant.</span></span>
+<span id="cb4-175"><a href="#cb4-175" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> __future__ <span class="im">import</span> annotations</span>
+<span id="cb4-176"><a href="#cb4-176" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-177"><a href="#cb4-177" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb4-178"><a href="#cb4-178" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoTokenizer, AutoModel</span>
+<span id="cb4-179"><a href="#cb4-179" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-180"><a href="#cb4-180" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Load tokeniser + model.  AutoModel returns the bare encoder — no task head.</span></span>
+<span id="cb4-181"><a href="#cb4-181" aria-hidden="true" tabindex="-1"></a>tokenizer <span class="op">=</span> AutoTokenizer.from_pretrained(<span class="st">"bert-base-uncased"</span>)</span>
+<span id="cb4-182"><a href="#cb4-182" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> AutoModel.from_pretrained(<span class="st">"bert-base-uncased"</span>)</span>
+<span id="cb4-183"><a href="#cb4-183" aria-hidden="true" tabindex="-1"></a>model.<span class="bu">eval</span>()</span>
+<span id="cb4-184"><a href="#cb4-184" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-185"><a href="#cb4-185" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Tokenise a sentence.</span></span>
+<span id="cb4-186"><a href="#cb4-186" aria-hidden="true" tabindex="-1"></a>sentence <span class="op">=</span> <span class="st">"Transformers made tokenisation visible again."</span></span>
+<span id="cb4-187"><a href="#cb4-187" aria-hidden="true" tabindex="-1"></a>encoded <span class="op">=</span> tokenizer(sentence, return_tensors<span class="op">=</span><span class="st">"pt"</span>)</span>
+<span id="cb4-188"><a href="#cb4-188" aria-hidden="true" tabindex="-1"></a><span class="co"># encoded is a BatchEncoding: input_ids (1, n), attention_mask (1, n), token_type_ids (1, n)</span></span>
+<span id="cb4-189"><a href="#cb4-189" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-190"><a href="#cb4-190" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Inspect the pieces that WordPiece produced.</span></span>
+<span id="cb4-191"><a href="#cb4-191" aria-hidden="true" tabindex="-1"></a>pieces <span class="op">=</span> tokenizer.convert_ids_to_tokens(encoded[<span class="st">"input_ids"</span>][<span class="dv">0</span>])</span>
+<span id="cb4-192"><a href="#cb4-192" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(pieces)</span>
+<span id="cb4-193"><a href="#cb4-193" aria-hidden="true" tabindex="-1"></a><span class="co"># ['[CLS]', 'transformers', 'made', 'token', '##isation', 'visible', 'again', '.', '[SEP]']</span></span>
+<span id="cb4-194"><a href="#cb4-194" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-195"><a href="#cb4-195" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Forward pass to get contextual embeddings.</span></span>
+<span id="cb4-196"><a href="#cb4-196" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> torch.no_grad():</span>
+<span id="cb4-197"><a href="#cb4-197" aria-hidden="true" tabindex="-1"></a>    outputs <span class="op">=</span> model(<span class="op">**</span>encoded)</span>
+<span id="cb4-198"><a href="#cb4-198" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-199"><a href="#cb4-199" aria-hidden="true" tabindex="-1"></a><span class="co"># outputs.last_hidden_state has shape (batch, seq_len, hidden=768) for bert-base.</span></span>
+<span id="cb4-200"><a href="#cb4-200" aria-hidden="true" tabindex="-1"></a><span class="co"># outputs.pooler_output has shape (batch, 768) — the [CLS] embedding passed through a tanh.</span></span>
+<span id="cb4-201"><a href="#cb4-201" aria-hidden="true" tabindex="-1"></a>hidden <span class="op">=</span> outputs.last_hidden_state</span>
+<span id="cb4-202"><a href="#cb4-202" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(hidden.shape)         <span class="co"># torch.Size([1, 9, 768])</span></span>
+<span id="cb4-203"><a href="#cb4-203" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-204"><a href="#cb4-204" aria-hidden="true" tabindex="-1"></a><span class="co"># 5. Sentence embedding by mean-pooling over non-padding tokens.</span></span>
+<span id="cb4-205"><a href="#cb4-205" aria-hidden="true" tabindex="-1"></a>mask <span class="op">=</span> encoded[<span class="st">"attention_mask"</span>].unsqueeze(<span class="op">-</span><span class="dv">1</span>).<span class="bu">float</span>()</span>
+<span id="cb4-206"><a href="#cb4-206" aria-hidden="true" tabindex="-1"></a>mean_emb <span class="op">=</span> (hidden <span class="op">*</span> mask).<span class="bu">sum</span>(<span class="dv">1</span>) <span class="op">/</span> mask.<span class="bu">sum</span>(<span class="dv">1</span>).clamp(<span class="bu">min</span><span class="op">=</span><span class="fl">1e-9</span>)</span>
+<span id="cb4-207"><a href="#cb4-207" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(mean_emb.shape)       <span class="co"># torch.Size([1, 768])</span></span>
+<span id="cb4-208"><a href="#cb4-208" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-209"><a href="#cb4-209" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-210"><a href="#cb4-210" aria-hidden="true" tabindex="-1"></a>Two things to note. First, <span class="in">`pooler_output`</span> is a legacy artifact of BERT's NSP head; it's a <span class="in">`tanh(Linear([CLS]))`</span> layer and is *not* what most modern sentence-embedding work uses. For retrieval or semantic similarity, use mean-pooling (as above) or a dedicated model (<span class="in">`sentence-transformers/all-MiniLM-L6-v2`</span>). Second, a decoder-only model from the same library looks almost identical — swap <span class="in">`AutoModel.from_pretrained("gpt2")`</span> and remove <span class="in">`token_type_ids`</span> from the forward call. The common <span class="in">`AutoModel`</span> API hides most of the family difference.</span>
+<span id="cb4-211"><a href="#cb4-211" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-212"><a href="#cb4-212" aria-hidden="true" tabindex="-1"></a>A text-to-text (encoder-decoder) model exposes a <span class="in">`.generate()`</span> method for inference:</span>
+<span id="cb4-213"><a href="#cb4-213" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-214"><a href="#cb4-214" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
+<span id="cb4-215"><a href="#cb4-215" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> T5Tokenizer, T5ForConditionalGeneration</span>
+<span id="cb4-216"><a href="#cb4-216" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-217"><a href="#cb4-217" aria-hidden="true" tabindex="-1"></a>tok <span class="op">=</span> T5Tokenizer.from_pretrained(<span class="st">"t5-small"</span>)</span>
+<span id="cb4-218"><a href="#cb4-218" aria-hidden="true" tabindex="-1"></a>mdl <span class="op">=</span> T5ForConditionalGeneration.from_pretrained(<span class="st">"t5-small"</span>)</span>
+<span id="cb4-219"><a href="#cb4-219" aria-hidden="true" tabindex="-1"></a>inputs <span class="op">=</span> tok(<span class="st">"translate English to French: the model is loading."</span>, return_tensors<span class="op">=</span><span class="st">"pt"</span>)</span>
+<span id="cb4-220"><a href="#cb4-220" aria-hidden="true" tabindex="-1"></a>output_ids <span class="op">=</span> mdl.generate(<span class="op">**</span>inputs, max_new_tokens<span class="op">=</span><span class="dv">32</span>)</span>
+<span id="cb4-221"><a href="#cb4-221" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(tok.decode(output_ids[<span class="dv">0</span>], skip_special_tokens<span class="op">=</span><span class="va">True</span>))</span>
+<span id="cb4-222"><a href="#cb4-222" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-223"><a href="#cb4-223" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-224"><a href="#cb4-224" aria-hidden="true" tabindex="-1"></a><span class="fu">## Honest caveats</span></span>
+<span id="cb4-225"><a href="#cb4-225" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-226"><a href="#cb4-226" aria-hidden="true" tabindex="-1"></a>Several claims in this lecture are tighter than the research literature actually supports. In the interest of calibration:</span>
+<span id="cb4-227"><a href="#cb4-227" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-228"><a href="#cb4-228" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>"Decoder-only won" is a *de facto* observation about the frontier model lineup, not a theorem. Encoder-decoder models remain competitive on translation and structured tasks when trained at matched compute; the field consolidated partly for engineering reasons (one architecture, one serving stack). See Tay et al. (2023, arXiv:2207.10551) for a careful cross-family comparison under matched compute.</span>
+<span id="cb4-229"><a href="#cb4-229" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>RoPE's extrapolation behaviour is sensitive to base frequency, training length, and scaling scheme. Published numbers for "works up to context length $N$" are not comparable across papers unless the scaling scheme and the eval are identical.</span>
+<span id="cb4-230"><a href="#cb4-230" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>BPE, WordPiece, and Unigram-LM produce *different* vocabularies on the same corpus. Claims that one is strictly better are usually under-specified; what matters is the pair (tokeniser, downstream task, language mix).</span>
+<span id="cb4-231"><a href="#cb4-231" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Tokeniser disparity across languages is a measurable fairness issue: the same semantic content costs 2-5x more tokens in many African and Asian languages than in English, which translates directly into higher API cost and worse context-length utility (Petrov et al., 2023).</span>
+<span id="cb4-232"><a href="#cb4-232" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>All embeddings produced by a pretrained encoder inherit the biases of its training data. Using cosine similarity of BERT embeddings as a proxy for semantic similarity imports whatever BERT's training corpus taught it about meaning, including gender, racial, and cultural biases documented in Bolukbasi et al. (2016) and many subsequent papers.</span>
+<span id="cb4-233"><a href="#cb4-233" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-234"><a href="#cb4-234" aria-hidden="true" tabindex="-1"></a><span class="fu">## References</span></span>
+<span id="cb4-235"><a href="#cb4-235" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-236"><a href="#cb4-236" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Vaswani, A., Shazeer, N., Parmar, N., et al.** (2017). "Attention Is All You Need." *NeurIPS*. arXiv:1706.03762. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb4-237"><a href="#cb4-237" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Devlin, J., Chang, M.-W., Lee, K., &amp; Toutanova, K.** (2019). "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding." *NAACL-HLT*. arXiv:1810.04805. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb4-238"><a href="#cb4-238" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Radford, A., Wu, J., Child, R., et al.** (2019). "Language Models are Unsupervised Multitask Learners." OpenAI technical report (GPT-2). <span class="co">[</span><span class="ot">canonical, non-peer-reviewed</span><span class="co">]</span></span>
+<span id="cb4-239"><a href="#cb4-239" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Brown, T., Mann, B., Ryder, N., et al.** (2020). "Language Models are Few-Shot Learners." *NeurIPS* (GPT-3). arXiv:2005.14165. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb4-240"><a href="#cb4-240" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Raffel, C., Shazeer, N., Roberts, A., et al.** (2020). "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer." *JMLR* 21:140 (T5). arXiv:1910.10683. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb4-241"><a href="#cb4-241" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Lewis, M., Liu, Y., Goyal, N., et al.** (2020). "BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension." *ACL*. arXiv:1910.13461. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb4-242"><a href="#cb4-242" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Liu, Y., Ott, M., Goyal, N., et al.** (2019). "RoBERTa: A Robustly Optimized BERT Pretraining Approach." arXiv:1907.11692. <span class="co">[</span><span class="ot">preprint, widely cited</span><span class="co">]</span></span>
+<span id="cb4-243"><a href="#cb4-243" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Sennrich, R., Haddow, B., &amp; Birch, A.** (2016). "Neural Machine Translation of Rare Words with Subword Units." *ACL*. arXiv:1508.07909. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb4-244"><a href="#cb4-244" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Kudo, T.** (2018). "Subword Regularization: Improving Neural Network Translation Models with Multiple Subword Candidates." *ACL*. arXiv:1804.10959. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb4-245"><a href="#cb4-245" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Kudo, T. &amp; Richardson, J.** (2018). "SentencePiece: A simple and language independent subword tokenizer and detokenizer." *EMNLP demo*. arXiv:1808.06226. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb4-246"><a href="#cb4-246" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Su, J., Lu, Y., Pan, S., et al.** (2021/2024). "RoFormer: Enhanced Transformer with Rotary Position Embedding." *Neurocomputing*. arXiv:2104.09864. <span class="co">[</span><span class="ot">frontier, now canonical in practice</span><span class="co">]</span></span>
+<span id="cb4-247"><a href="#cb4-247" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Press, O., Smith, N. A., &amp; Lewis, M.** (2022). "Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation." *ICLR*. arXiv:2108.12409. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb4-248"><a href="#cb4-248" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Peng, B., Quesnelle, J., Fan, H., &amp; Shippole, E.** (2023). "YaRN: Efficient Context Window Extension of Large Language Models." arXiv:2309.00071. <span class="co">[</span><span class="ot">preprint, widely used</span><span class="co">]</span></span>
+<span id="cb4-249"><a href="#cb4-249" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Xiao, G., Tian, Y., Chen, B., Han, S., &amp; Lewis, M.** (2024). "Efficient Streaming Language Models with Attention Sinks." *ICLR*. arXiv:2309.17453. <span class="co">[</span><span class="ot">frontier, ≤24mo</span><span class="co">]</span></span>
+<span id="cb4-250"><a href="#cb4-250" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Tay, Y., Dehghani, M., Tran, V. Q., et al.** (2023). "UL2: Unifying Language Learning Paradigms." *ICLR*. arXiv:2205.05131. <span class="co">[</span><span class="ot">frontier</span><span class="co">]</span></span>
+<span id="cb4-251"><a href="#cb4-251" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Petrov, A., La Malfa, E., Torr, P., &amp; Bibi, A.** (2023). "Language Model Tokenizers Introduce Unfairness Between Languages." *NeurIPS*. arXiv:2305.15425. <span class="co">[</span><span class="ot">frontier</span><span class="co">]</span></span>
+<span id="cb4-252"><a href="#cb4-252" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-253"><a href="#cb4-253" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
+<span id="cb4-254"><a href="#cb4-254" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-255"><a href="#cb4-255" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 4 · Fine-tuning and adaptation</span><span class="co">](04-fine-tuning.qmd)</span> — from the pretrained checkpoint to a model that does your task.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">

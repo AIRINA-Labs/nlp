@@ -6,6 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
+<meta name="description" content="A tour of the adaptation ladder from zero-shot prompting to full fine-tuning, with the math of LoRA, the memory accounting of QLoRA, and the DPO replacement for RLHF — runnable in Hugging Face PEFT + TRL.">
 
 <title>4 · Fine-tuning and adaptation – NLP — AIRINA Labs</title>
 <style>
@@ -85,9 +86,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-8257bcfefb53ce571a305e9cff3adb0f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-a8b0219742e85bcefcb71ef9e5640123.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -535,11 +536,22 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#the-spectrum-of-adaptation" id="toc-the-spectrum-of-adaptation" class="nav-link active" data-scroll-target="#the-spectrum-of-adaptation">The spectrum of adaptation</a></li>
-  <li><a href="#prompt-engineering-the-free-tier" id="toc-prompt-engineering-the-free-tier" class="nav-link" data-scroll-target="#prompt-engineering-the-free-tier">Prompt engineering (the free tier)</a></li>
-  <li><a href="#lora-and-the-peft-ecosystem" id="toc-lora-and-the-peft-ecosystem" class="nav-link" data-scroll-target="#lora-and-the-peft-ecosystem">LoRA and the PEFT ecosystem</a></li>
-  <li><a href="#full-fine-tuning" id="toc-full-fine-tuning" class="nav-link" data-scroll-target="#full-fine-tuning">Full fine-tuning</a></li>
-  <li><a href="#instruction-tuning-specific-to-llms" id="toc-instruction-tuning-specific-to-llms" class="nav-link" data-scroll-target="#instruction-tuning-specific-to-llms">Instruction tuning (specific to LLMs)</a></li>
+  <li><a href="#what-youll-get-from-this-lecture" id="toc-what-youll-get-from-this-lecture" class="nav-link active" data-scroll-target="#what-youll-get-from-this-lecture">What you’ll get from this lecture</a></li>
+  <li><a href="#the-ladder-of-adaptation" id="toc-the-ladder-of-adaptation" class="nav-link" data-scroll-target="#the-ladder-of-adaptation">The ladder of adaptation</a></li>
+  <li><a href="#full-fine-tuning-what-the-memory-actually-goes-to" id="toc-full-fine-tuning-what-the-memory-actually-goes-to" class="nav-link" data-scroll-target="#full-fine-tuning-what-the-memory-actually-goes-to">Full fine-tuning: what the memory actually goes to</a></li>
+  <li><a href="#linear-probing-the-ceiling-limited-baseline" id="toc-linear-probing-the-ceiling-limited-baseline" class="nav-link" data-scroll-target="#linear-probing-the-ceiling-limited-baseline">Linear probing: the ceiling-limited baseline</a></li>
+  <li><a href="#lora-the-low-rank-update" id="toc-lora-the-low-rank-update" class="nav-link" data-scroll-target="#lora-the-low-rank-update">LoRA: the low-rank update</a></li>
+  <li><a href="#the-peft-zoo-beyond-lora" id="toc-the-peft-zoo-beyond-lora" class="nav-link" data-scroll-target="#the-peft-zoo-beyond-lora">The PEFT zoo beyond LoRA</a></li>
+  <li><a href="#qlora-fitting-a-65b-model-on-a-single-gpu" id="toc-qlora-fitting-a-65b-model-on-a-single-gpu" class="nav-link" data-scroll-target="#qlora-fitting-a-65b-model-on-a-single-gpu">QLoRA: fitting a 65B model on a single GPU</a></li>
+  <li><a href="#instruction-fine-tuning-making-a-base-model-follow-instructions" id="toc-instruction-fine-tuning-making-a-base-model-follow-instructions" class="nav-link" data-scroll-target="#instruction-fine-tuning-making-a-base-model-follow-instructions">Instruction fine-tuning: making a base model follow instructions</a></li>
+  <li><a href="#rlhf-briefly-and-dpo-in-full" id="toc-rlhf-briefly-and-dpo-in-full" class="nav-link" data-scroll-target="#rlhf-briefly-and-dpo-in-full">RLHF, briefly, and DPO, in full</a>
+  <ul class="collapse">
+  <li><a href="#rlhf-ouyang-et-al.-2022" id="toc-rlhf-ouyang-et-al.-2022" class="nav-link" data-scroll-target="#rlhf-ouyang-et-al.-2022">RLHF (Ouyang et al., 2022)</a></li>
+  <li><a href="#dpo-rafailov-et-al.-2023-neurips-arxiv2305.18290" id="toc-dpo-rafailov-et-al.-2023-neurips-arxiv2305.18290" class="nav-link" data-scroll-target="#dpo-rafailov-et-al.-2023-neurips-arxiv2305.18290">DPO (Rafailov et al., 2023, NeurIPS arXiv:2305.18290)</a></li>
+  </ul></li>
+  <li><a href="#five-failure-modes" id="toc-five-failure-modes" class="nav-link" data-scroll-target="#five-failure-modes">Five failure modes</a></li>
+  <li><a href="#honest-caveats" id="toc-honest-caveats" class="nav-link" data-scroll-target="#honest-caveats">Honest caveats</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   <li><a href="#next" id="toc-next" class="nav-link" data-scroll-target="#next">Next</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/nlp/edit/main/lectures/04-fine-tuning.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/nlp/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
@@ -551,9 +563,14 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../lectures/01-why-nlp-is-hard.html">Lectures</a></li><li class="breadcrumb-item"><a href="../lectures/04-fine-tuning.html">4 · Fine-tuning and adaptation</a></li></ol></nav>
 <div class="quarto-title">
 <div class="quarto-title-block"><div><h1 class="title">4 · Fine-tuning and adaptation</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
-<p class="subtitle lead">Full FT, LoRA/PEFT, prompt engineering — which to pick and when</p>
+<p class="subtitle lead">Full FT, linear probing, PEFT (LoRA, QLoRA, adapters, prefix tuning), SFT, DPO</p>
 </div>
 
+<div>
+  <div class="description">
+    A tour of the adaptation ladder from zero-shot prompting to full fine-tuning, with the math of LoRA, the memory accounting of QLoRA, and the DPO replacement for RLHF — runnable in Hugging Face PEFT + TRL.
+  </div>
+</div>
 
 
 <div class="quarto-title-meta">
@@ -568,137 +585,319 @@ window.Quarto = {
 </header>
 
 
-<div class="callout callout-style-default callout-warning callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Status
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>Draft outline — expanding each section.</p>
-</div>
-</div>
-<section id="the-spectrum-of-adaptation" class="level2">
-<h2 class="anchored" data-anchor-id="the-spectrum-of-adaptation">The spectrum of adaptation</h2>
+<section id="what-youll-get-from-this-lecture" class="level2">
+<h2 class="anchored" data-anchor-id="what-youll-get-from-this-lecture">What you’ll get from this lecture</h2>
+<p>By the end of this page you’ll be able to:</p>
+<ul>
+<li>Place any adaptation strategy — prompting, linear probing, LoRA, QLoRA, full fine-tuning, SFT+DPO — on the (data, compute, quality) frontier and justify your pick.</li>
+<li>State the LoRA update rule, count its trainable parameters, and explain why the rank-<span class="math inline">r</span> update captures what full fine-tuning finds at a fraction of the memory.</li>
+<li>Explain how QLoRA fits a 65B-parameter base model in a single 48GB GPU: 4-bit NF4 quantisation, double quantisation, paged optimisers, and LoRA on top.</li>
+<li>Outline the SFT → reward model → PPO pipeline of RLHF and the DPO reformulation that collapses it into a single supervised loss.</li>
+<li>Spot the five common fine-tuning failure modes before they burn a run.</li>
+</ul>
+<p>The code in this lecture is runnable against current Hugging Face Transformers (≥4.40), PEFT (≥0.10), and TRL (≥0.8).</p>
+</section>
+<section id="the-ladder-of-adaptation" class="level2">
+<h2 class="anchored" data-anchor-id="the-ladder-of-adaptation">The ladder of adaptation</h2>
+<p>A fixed pretrained checkpoint is a function <span class="math inline">f_\theta: \text{strings} \to \text{strings}</span>. “Adapting” means producing a related function <span class="math inline">f_{\theta'}</span> that does better on your task than <span class="math inline">f_\theta</span>. The design space is parameterised by which coordinates of <span class="math inline">\theta</span> you allow to change.</p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
 </colgroup>
 <thead>
 <tr class="header">
 <th>Technique</th>
-<th>Params updated</th>
-<th>GPU memory</th>
-<th>When to use</th>
+<th>Parameters trained</th>
+<th>Typical % of base</th>
+<th>VRAM overhead vs inference</th>
+<th>Data regime</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><strong>Prompt engineering</strong></td>
+<td>Prompt engineering</td>
 <td>0</td>
-<td>Inference only</td>
-<td>&lt;100 examples, quick validation</td>
+<td>0%</td>
+<td>0</td>
+<td>&lt;100 ex, any size</td>
 </tr>
 <tr class="even">
-<td><strong>In-context learning</strong> (few-shot)</td>
+<td>In-context learning</td>
 <td>0</td>
-<td>Inference only</td>
-<td>&lt;10 labelled examples</td>
+<td>0%</td>
+<td>0</td>
+<td>&lt;10 ex</td>
 </tr>
 <tr class="odd">
-<td><strong>LoRA / PEFT</strong></td>
-<td>~0.1-1% of base</td>
-<td>Small</td>
-<td>100-10,000 examples, limited compute</td>
+<td>Linear probing</td>
+<td>final head only</td>
+<td>&lt;0.01%</td>
+<td>small</td>
+<td>1k-10k ex, frozen base</td>
 </tr>
 <tr class="even">
-<td><strong>Full fine-tuning</strong></td>
-<td>100%</td>
-<td>Large</td>
-<td>&gt;10,000 examples, best accuracy, have the compute</td>
+<td>Prefix / prompt tuning</td>
+<td>soft prompt vectors</td>
+<td>~0.1%</td>
+<td>small</td>
+<td>1k-10k ex</td>
 </tr>
 <tr class="odd">
-<td><strong>Pretraining from scratch</strong></td>
+<td>Adapters (Houlsby)</td>
+<td>bottleneck layers</td>
+<td>~1-5%</td>
+<td>small</td>
+<td>1k-10k ex</td>
+</tr>
+<tr class="even">
+<td>LoRA</td>
+<td>low-rank <span class="math inline">\Delta W</span></td>
+<td>~0.1-1%</td>
+<td>small</td>
+<td>1k-100k ex</td>
+</tr>
+<tr class="odd">
+<td>QLoRA</td>
+<td>LoRA + 4-bit base</td>
+<td>~0.1-1%</td>
+<td>very small</td>
+<td>1k-100k ex, big model</td>
+</tr>
+<tr class="even">
+<td>Full fine-tuning</td>
+<td>all weights</td>
 <td>100%</td>
-<td>Massive</td>
-<td>New language / domain, no pretrained option</td>
+<td>3-4x inference</td>
+<td>10k+ ex</td>
+</tr>
+<tr class="odd">
+<td>Continued pretraining</td>
+<td>all weights</td>
+<td>100%</td>
+<td>3-4x inference</td>
+<td>millions+ ex</td>
 </tr>
 </tbody>
 </table>
-<p>Rule of thumb: start at the top of the ladder. Climb down only when the layer above hits a quality ceiling.</p>
+<p>The practical decision rule is “start at the top of the ladder and descend only when the layer above has clearly hit a ceiling.” Three reasons. Cost scales sharply as you descend. Each step down adds failure modes. And the quality gap between modern PEFT and full fine-tuning is small on most downstream tasks when PEFT is tuned carefully (Hu et al., 2021; Dettmers et al., 2023).</p>
 </section>
-<section id="prompt-engineering-the-free-tier" class="level2">
-<h2 class="anchored" data-anchor-id="prompt-engineering-the-free-tier">Prompt engineering (the free tier)</h2>
-<p>Zero training; iterate on the prompt. Techniques that actually help:</p>
+<section id="full-fine-tuning-what-the-memory-actually-goes-to" class="level2">
+<h2 class="anchored" data-anchor-id="full-fine-tuning-what-the-memory-actually-goes-to">Full fine-tuning: what the memory actually goes to</h2>
+<p>For a model with <span class="math inline">P</span> parameters in half precision (<code>fp16</code> or <code>bf16</code>), the forward pass costs <span class="math inline">2P</span> bytes for weights. Training with Adam adds:</p>
 <ul>
-<li><strong>Clear instruction</strong>: “Classify as positive, negative, or neutral. Return exactly one word.”</li>
-<li><strong>Few-shot examples</strong>: show 3–5 input-output pairs in the prompt.</li>
-<li><strong>Chain-of-thought</strong>: ask for reasoning before the answer. Works on models &gt;~7B parameters.</li>
-<li><strong>Explicit output format</strong>: JSON schema, delimiters, “answer within <answer> tags.”</answer></li>
+<li>Gradients: <span class="math inline">2P</span> bytes (same dtype as weights).</li>
+<li>Optimiser state: <span class="math inline">8P</span> bytes for Adam in <code>fp32</code> — first moment <span class="math inline">m_t</span> and second moment <span class="math inline">v_t</span> at 4 bytes each.</li>
+<li>Activations: depends on batch size, sequence length, and whether you’re using activation checkpointing; typically <span class="math inline">O(\text{batch} \cdot \text{seq} \cdot \text{layers} \cdot d)</span>.</li>
 </ul>
-<p>Diminishing returns past ~500 tokens of prompt. If you’re writing 2000-token prompts, consider fine-tuning instead.</p>
+<p>Total: roughly <span class="math inline">16P</span> bytes before activations, so a 7B-parameter model needs $$112 GB of weight+grad+optimiser state before you’ve put a single example through. This is why a 7B model with a single H100 (80 GB) requires either activation checkpointing, ZeRO-2/3 offload, FSDP sharding across multiple GPUs, or 8-bit optimisers to fit.</p>
+<p><strong>Catastrophic forgetting.</strong> The model that was pretrained on 15T tokens has useful general capability. Full fine-tuning on a 10k-example downstream dataset will overwrite parts of that capability — French ability, code, basic arithmetic, obscure factual knowledge. McCloskey &amp; Cohen (1989) named this failure mode in connectionist models; it reappeared for pretrained transformers once we started fine-tuning them. Mitigations: mix in replay examples from the pretraining distribution, use lower learning rates (<span class="math inline">1\!\times\!10^{-5}</span> to <span class="math inline">5\!\times\!10^{-5}</span>, two orders of magnitude lower than pretraining), limit the number of epochs, or avoid full FT entirely in favour of PEFT.</p>
 </section>
-<section id="lora-and-the-peft-ecosystem" class="level2">
-<h2 class="anchored" data-anchor-id="lora-and-the-peft-ecosystem">LoRA and the PEFT ecosystem</h2>
-<p>Low-Rank Adaptation: freeze the pretrained model; insert small trainable matrices <span class="math inline">A \in \mathbb{R}^{r \times d}, B \in \mathbb{R}^{d \times r}</span> (rank <span class="math inline">r</span> ≪ <span class="math inline">d</span>) in attention layers. Train only <span class="math inline">A, B</span>. Typical: <span class="math inline">r = 8</span> or <span class="math inline">16</span>, giving ~0.1% of total params trainable.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> peft <span class="im">import</span> LoraConfig, get_peft_model</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>lora_cfg <span class="op">=</span> LoraConfig(</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    r<span class="op">=</span><span class="dv">16</span>, lora_alpha<span class="op">=</span><span class="dv">32</span>, lora_dropout<span class="op">=</span><span class="fl">0.05</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    target_modules<span class="op">=</span>[<span class="st">"q_proj"</span>, <span class="st">"v_proj"</span>],   <span class="co"># which attention matrices to adapt</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    task_type<span class="op">=</span><span class="st">"CAUSAL_LM"</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_peft_model(base_model, lora_cfg)</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>model.print_trainable_parameters()  <span class="co"># e.g. 0.3%</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Benefits:</p>
-<ul>
-<li><strong>Memory</strong>: fits on a single consumer GPU for 7B-parameter models.</li>
-<li><strong>Portability</strong>: adapter weights are ~10-100 MB; share them like fine-tunes.</li>
-<li><strong>Composability</strong>: load multiple adapters, switch between tasks at inference.</li>
-</ul>
+<section id="linear-probing-the-ceiling-limited-baseline" class="level2">
+<h2 class="anchored" data-anchor-id="linear-probing-the-ceiling-limited-baseline">Linear probing: the ceiling-limited baseline</h2>
+<p>Freeze the base model; train only a new head. For classification, this is a logistic regression on top of the pooled encoder output. For LLMs, this is almost never useful on its own — a frozen base has no path to adapt its internal representations.</p>
+<p>Linear probing <em>is</em> useful as a diagnostic: if linear probing already gets 95% on your task, the pretrained representation already contains what you need and a complex fine-tune is overkill. If linear probing gets 60% but LoRA gets 85%, the representations need to be shifted, and PEFT is doing real work (not just overfitting the head).</p>
 </section>
-<section id="full-fine-tuning" class="level2">
-<h2 class="anchored" data-anchor-id="full-fine-tuning">Full fine-tuning</h2>
-<p>Still the right choice when:</p>
+<section id="lora-the-low-rank-update" class="level2">
+<h2 class="anchored" data-anchor-id="lora-the-low-rank-update">LoRA: the low-rank update</h2>
+<p>Hu et al.&nbsp;(2021, arXiv:2106.09685), published at ICLR 2022. The hypothesis is that the <em>update</em> needed to adapt a pretrained model to a downstream task has low intrinsic rank, even if the full parameter space is high-dimensional. Formalised: replace a fine-tuned weight matrix <span class="math inline">W + \Delta W</span> with <span class="math display">
+W + \Delta W \approx W + B A,
+</span> where <span class="math inline">W \in \mathbb{R}^{d \times d}</span> is the frozen pretrained weight and <span class="math inline">B \in \mathbb{R}^{d \times r}</span>, <span class="math inline">A \in \mathbb{R}^{r \times d}</span> are the trainable low-rank factors, with <span class="math inline">r \ll d</span>. Initialise <span class="math inline">A</span> with Gaussian noise and <span class="math inline">B</span> with zeros, so <span class="math inline">BA = 0</span> at the start of training — the adapted model starts identical to the base.</p>
+<p>The forward pass is <span class="math display">
+h = W x + \frac{\alpha}{r} B A x,
+</span> with <span class="math inline">\alpha</span> a scalar hyperparameter controlling the magnitude of the update. The factor <span class="math inline">\alpha / r</span> decouples effective step size from rank: changing <span class="math inline">r</span> doesn’t require retuning the learning rate.</p>
+<p><strong>Parameter count.</strong> A LoRA adapter on <span class="math inline">W \in \mathbb{R}^{d \times d}</span> has <span class="math inline">2 d r</span> trainable parameters instead of <span class="math inline">d^2</span>. For <span class="math inline">d = 4096</span> and <span class="math inline">r = 8</span>: <span class="math inline">2 \cdot 4096 \cdot 8 = 65{,}536</span> trainable vs <span class="math inline">16{,}777{,}216</span> full — a factor of 256 reduction on that matrix. Across a 7B model, adapting attention Q/V projections with <span class="math inline">r = 8</span> gives roughly <span class="math inline">0.1\%</span> of the model trainable.</p>
+<p><strong>Memory.</strong> Gradients and optimiser state are proportional to the number of <em>trainable</em> parameters, not total. The frozen base weights only need their forward value (<span class="math inline">P</span> bytes at fp16 or less under quantisation). For LoRA on a 7B base: optimiser + gradient state for 0.1% of params is $$70 MB instead of $$84 GB. This is the whole reason LoRA fits on a consumer GPU.</p>
+<p><strong>Which matrices to adapt.</strong> The LoRA paper adapts attention <span class="math inline">W_Q</span> and <span class="math inline">W_V</span>. Subsequent work (QLoRA; the PEFT library defaults) finds it often helps to adapt all four attention matrices <span class="math inline">W_Q, W_K, W_V, W_O</span>, and sometimes the FFN as well. Adapting more matrices costs more trainable parameters and often improves quality on hard tasks; the optimum is task-dependent.</p>
+<p><strong>Merging.</strong> At inference you can compute <span class="math inline">W' = W + (\alpha/r) BA</span> once and discard the LoRA factors, giving a standard-shaped model with zero inference overhead. Alternatively, keep the LoRA factors separate and switch adapters at serve time to multi-task a single base — the “composability” argument.</p>
+</section>
+<section id="the-peft-zoo-beyond-lora" class="level2">
+<h2 class="anchored" data-anchor-id="the-peft-zoo-beyond-lora">The PEFT zoo beyond LoRA</h2>
+<p>LoRA dominates in practice, but it has close relatives.</p>
+<p><strong>Adapters</strong> (Houlsby et al., 2019, ICML arXiv:1902.00751). Insert a small <code>down_project → nonlinearity → up_project</code> bottleneck after each transformer sub-layer, with a residual connection. The bottleneck is typically 64-128 dimensional. Adapters add inference latency; LoRA merges away. Adapters nevertheless came first and inspired the whole PEFT direction.</p>
+<p><strong>Prefix tuning</strong> (Li &amp; Liang, 2021, ACL arXiv:2101.00190). Prepend <span class="math inline">k</span> learned <em>key</em> and <em>value</em> vectors to every attention layer — effectively a per-layer soft prompt that extends the KV cache. Changes the attention but not the weights. Works best on generation tasks.</p>
+<p><strong>Prompt tuning</strong> (Lester, Al-Rfou &amp; Constant, 2021, EMNLP arXiv:2104.08691). The minimal version of prefix tuning: learn only an input-layer soft prompt (continuous embeddings prepended to the token embeddings). Fewer parameters than prefix tuning; quality gap vs LoRA is noticeable below ~10B parameters and narrows at scale.</p>
+<p><strong>IA<span class="math inline">^3</span></strong> (Liu et al., 2022, NeurIPS arXiv:2205.05638). Rescale activations with learned per-feature vectors inside attention and FFN. Even fewer parameters than LoRA; competitive on classification, weaker on generation.</p>
+<p>LoRA won in practice because it (a) adapts the actual weight computation rather than a side path, (b) merges at inference with zero overhead, (c) is implemented, tested, and documented everywhere, and (d) composes cleanly with quantisation (QLoRA).</p>
+</section>
+<section id="qlora-fitting-a-65b-model-on-a-single-gpu" class="level2">
+<h2 class="anchored" data-anchor-id="qlora-fitting-a-65b-model-on-a-single-gpu">QLoRA: fitting a 65B model on a single GPU</h2>
+<p>Dettmers, Pagnoni, Holtzman &amp; Zettlemoyer (2023, NeurIPS arXiv:2305.14314). Three tricks stacked on top of LoRA.</p>
+<p><strong>4-bit NormalFloat (NF4).</strong> Pretrained transformer weights are approximately normally distributed. NF4 is a 4-bit quantile-quantisation scheme fitted to a standard normal: 16 levels placed at the quantiles of <span class="math inline">\mathcal{N}(0, 1)</span>. Each weight block is normalised by its absolute max, rescaled, and bucketed into one of 16 values. Decompressing a weight back to fp16 is a lookup + a multiply.</p>
+<p><strong>Double quantisation.</strong> The per-block scaling constants themselves (one float32 per block of 64 weights) take 0.5 bits per weight — significant at 4-bit precision. Double quantisation quantises these constants into 8 bits and stores their scale factor at coarser granularity, saving another <span class="math inline">\sim 0.37</span> bits per weight.</p>
+<p><strong>Paged optimisers.</strong> Spike in optimiser memory during long sequences can push you over the GPU limit; paged optimisers transparently page tensors to CPU under memory pressure using NVIDIA’s unified memory, trading latency for capacity.</p>
+<p><strong>The combination.</strong> A base model at 4 bits + LoRA adapters trained at bf16 fits a 65B-parameter model on a single 48 GB GPU, with downstream quality within noise of full 16-bit LoRA on a wide range of tasks (per the QLoRA paper’s own evaluation). The forward pass dequantises weights on the fly; the backward pass updates only the LoRA factors in bf16.</p>
+<p>Caveat worth flagging: QLoRA’s “matches full fine-tuning” claim is on the benchmarks the paper tested (MMLU, Vicuna evaluations), not a universal statement. On tasks with heavy tail distributions, long context, or extreme out-of-distribution shift, 4-bit base quality degradation can matter. Test on your task.</p>
+</section>
+<section id="instruction-fine-tuning-making-a-base-model-follow-instructions" class="level2">
+<h2 class="anchored" data-anchor-id="instruction-fine-tuning-making-a-base-model-follow-instructions">Instruction fine-tuning: making a base model follow instructions</h2>
+<p>A base causal LM continues text. It does not, by default, follow the instructions in the text. To get instruction-following behaviour, fine-tune on <code>(instruction, response)</code> pairs with the standard next-token cross-entropy, masking the loss on the instruction tokens so only the response contributes to the gradient.</p>
+<p>The modern recipe lineage:</p>
 <ul>
-<li>You have the compute (multi-GPU, A100/H100).</li>
-<li>You have &gt;10k labelled examples.</li>
-<li>The target task is sufficiently different from pretraining that LoRA hits a ceiling.</li>
-<li>You own the resulting weights (for commercial reasons).</li>
+<li><strong>FLAN / FLAN-T5</strong> (Wei et al., 2022 and Chung et al., 2022, arXiv:2210.11416). Instruction-tune on hundreds of NLP tasks reformatted into natural-language instructions.</li>
+<li><strong>InstructGPT</strong> (Ouyang et al., 2022, NeurIPS arXiv:2203.02155). SFT on human demonstrations + RLHF. This is the direct precursor of ChatGPT.</li>
+<li><strong>Alpaca</strong> (Taori et al., 2023, Stanford technical report). SFT on 52k instructions generated by GPT-3.5 — the “self-instruct” distillation pattern. Non-commercial because of the data licensing.</li>
+<li><strong>Llama-2-Chat</strong> (Touvron et al., 2023, arXiv:2307.09288). SFT + rejection sampling + RLHF with two reward models (helpfulness and safety). The first fully open-weight production chat model.</li>
+<li><strong>Zephyr / Tülu / open-ended instruction models</strong>. Modern open recipes: SFT on carefully curated data, then DPO.</li>
 </ul>
-<p>Use the standard <code>Trainer</code> API from <code>transformers</code>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> TrainingArguments, Trainer</span>
+<p>A typical SFT loop with Hugging Face TRL (<code>SFTTrainer</code>):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Treating this as: minimal working example. Production needs eval, checkpointing, logging.</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datasets <span class="im">import</span> load_dataset</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> peft <span class="im">import</span> LoraConfig</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> trl <span class="im">import</span> SFTTrainer, SFTConfig</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>model_id <span class="op">=</span> <span class="st">"mistralai/Mistral-7B-v0.1"</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co"># 4-bit quantisation + LoRA = QLoRA.</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>bnb_config <span class="op">=</span> BitsAndBytesConfig(</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    load_in_4bit<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    bnb_4bit_quant_type<span class="op">=</span><span class="st">"nf4"</span>,</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    bnb_4bit_use_double_quant<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    bnb_4bit_compute_dtype<span class="op">=</span>torch.bfloat16,</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>tokenizer <span class="op">=</span> AutoTokenizer.from_pretrained(model_id)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>tokenizer.pad_token <span class="op">=</span> tokenizer.eos_token  <span class="co"># Mistral has no pad token by default</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> AutoModelForCausalLM.from_pretrained(</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    model_id,</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    quantization_config<span class="op">=</span>bnb_config,</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    device_map<span class="op">=</span><span class="st">"auto"</span>,</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>peft_cfg <span class="op">=</span> LoraConfig(</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    r<span class="op">=</span><span class="dv">16</span>,</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    lora_alpha<span class="op">=</span><span class="dv">32</span>,</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    lora_dropout<span class="op">=</span><span class="fl">0.05</span>,</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    bias<span class="op">=</span><span class="st">"none"</span>,</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    task_type<span class="op">=</span><span class="st">"CAUSAL_LM"</span>,</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    target_modules<span class="op">=</span>[<span class="st">"q_proj"</span>, <span class="st">"k_proj"</span>, <span class="st">"v_proj"</span>, <span class="st">"o_proj"</span>],</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="co"># Dataset of {"prompt": ..., "completion": ...} pairs, or chat-formatted messages.</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>ds <span class="op">=</span> load_dataset(<span class="st">"HuggingFaceH4/ultrachat_200k"</span>, split<span class="op">=</span><span class="st">"train_sft[:5000]"</span>)</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>sft_cfg <span class="op">=</span> SFTConfig(</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    output_dir<span class="op">=</span><span class="st">"./runs/mistral-qlora-sft"</span>,</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    per_device_train_batch_size<span class="op">=</span><span class="dv">4</span>,</span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    gradient_accumulation_steps<span class="op">=</span><span class="dv">4</span>,</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>    num_train_epochs<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    learning_rate<span class="op">=</span><span class="fl">2e-4</span>,         <span class="co"># higher than full FT — LoRA is more forgiving</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>    bf16<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>    logging_steps<span class="op">=</span><span class="dv">20</span>,</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>    save_strategy<span class="op">=</span><span class="st">"epoch"</span>,</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>    max_length<span class="op">=</span><span class="dv">2048</span>,</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>trainer <span class="op">=</span> SFTTrainer(</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span>model,</span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>    args<span class="op">=</span>sft_cfg,</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>    train_dataset<span class="op">=</span>ds,</span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>    peft_config<span class="op">=</span>peft_cfg,</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>    processing_class<span class="op">=</span>tokenizer,</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>trainer.train()</span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>trainer.save_model()            <span class="co"># saves LoRA adapter weights (~100 MB)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Three practical notes. The learning rate for LoRA is 1-2 orders of magnitude higher than for full fine-tuning because the untrained <span class="math inline">A, B</span> factors start random and need large steps. <code>target_modules</code> controls which weight matrices get adapters; for Llama-style models the list above is a sensible default. <code>SFTTrainer</code> masks loss on the prompt automatically when given chat-formatted data.</p>
+</section>
+<section id="rlhf-briefly-and-dpo-in-full" class="level2">
+<h2 class="anchored" data-anchor-id="rlhf-briefly-and-dpo-in-full">RLHF, briefly, and DPO, in full</h2>
+<section id="rlhf-ouyang-et-al.-2022" class="level3">
+<h3 class="anchored" data-anchor-id="rlhf-ouyang-et-al.-2022">RLHF (Ouyang et al., 2022)</h3>
+<p>The three-stage pipeline:</p>
+<ol type="1">
+<li><strong>SFT.</strong> Fine-tune the base model on human-written demonstrations of desired behaviour.</li>
+<li><strong>Reward model.</strong> Collect pairs <span class="math inline">(x, y_w, y_l)</span> where <span class="math inline">y_w</span> is the human-preferred response and <span class="math inline">y_l</span> the dispreferred. Train a reward model <span class="math inline">r_\phi(x, y)</span> — typically a copy of the base model with a scalar head — under the Bradley-Terry preference model: <span class="math display">
+P(y_w \succ y_l \mid x) = \sigma(r_\phi(x, y_w) - r_\phi(x, y_l)).
+</span> Loss is binary cross-entropy against the human preference label.</li>
+<li><strong>PPO.</strong> Optimise the LM <span class="math inline">\pi_\theta</span> with proximal policy optimisation to maximise the KL-regularised expected reward <span class="math display">
+\max_\theta \; \mathbb{E}_{x \sim D, \, y \sim \pi_\theta(\cdot | x)} \left[ r_\phi(x, y) - \beta \log \tfrac{\pi_\theta(y | x)}{\pi_{\text{ref}}(y | x)} \right],
+</span> with <span class="math inline">\pi_{\text{ref}}</span> the SFT checkpoint. The KL term stops the policy from drifting to adversarial outputs that game the reward model.</li>
+</ol>
+<p>PPO is expensive, unstable, hyperparameter-sensitive, and requires simultaneously holding the policy, the reference, the reward model, and (for Adam) two copies of optimiser state — four model-sized objects in memory. The pipeline is also brittle: reward hacking, mode collapse, instability across seeds.</p>
+</section>
+<section id="dpo-rafailov-et-al.-2023-neurips-arxiv2305.18290" class="level3">
+<h3 class="anchored" data-anchor-id="dpo-rafailov-et-al.-2023-neurips-arxiv2305.18290">DPO (Rafailov et al., 2023, NeurIPS arXiv:2305.18290)</h3>
+<p>Direct Preference Optimisation reformulates RLHF as supervised learning. The key insight: the KL-regularised RL problem above has a closed-form optimal policy <span class="math display">
+\pi^*(y | x) \propto \pi_{\text{ref}}(y | x) \exp(r(x, y) / \beta).
+</span> Invert this to express <span class="math inline">r</span> in terms of <span class="math inline">\pi^*</span> and <span class="math inline">\pi_{\text{ref}}</span>: <span class="math display">
+r(x, y) = \beta \log \frac{\pi^*(y | x)}{\pi_{\text{ref}}(y | x)} + \beta \log Z(x).
+</span> Plug into the Bradley-Terry preference likelihood; the <span class="math inline">\log Z(x)</span> cancels across <span class="math inline">(y_w, y_l)</span>. Result: a supervised loss on preference pairs, no reward model trained, no RL: <span class="math display">
+\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(x, y_w, y_l) \sim D} \left[ \log \sigma \!\left( \beta \log \frac{\pi_\theta(y_w | x)}{\pi_{\text{ref}}(y_w | x)} - \beta \log \frac{\pi_\theta(y_l | x)}{\pi_{\text{ref}}(y_l | x)} \right) \right].
+</span> Train by gradient descent against this loss, with <span class="math inline">\beta</span> playing the role of the KL weight. Two model-sized objects in memory (<span class="math inline">\pi_\theta</span> and <span class="math inline">\pi_{\text{ref}}</span>), no reward model, no PPO.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> trl <span class="im">import</span> DPOTrainer, DPOConfig</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>args <span class="op">=</span> TrainingArguments(</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    output_dir<span class="op">=</span><span class="st">"./runs/run-01"</span>,</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    learning_rate<span class="op">=</span><span class="fl">2e-5</span>, per_device_train_batch_size<span class="op">=</span><span class="dv">16</span>,</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    num_train_epochs<span class="op">=</span><span class="dv">3</span>, weight_decay<span class="op">=</span><span class="fl">0.01</span>,</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    evaluation_strategy<span class="op">=</span><span class="st">"epoch"</span>, save_strategy<span class="op">=</span><span class="st">"epoch"</span>,</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    load_best_model_at_end<span class="op">=</span><span class="va">True</span>, metric_for_best_model<span class="op">=</span><span class="st">"f1"</span>,</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    fp16<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>trainer <span class="op">=</span> Trainer(model<span class="op">=</span>model, args<span class="op">=</span>args, train_dataset<span class="op">=</span>train_ds, eval_dataset<span class="op">=</span>val_ds)</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>trainer.train()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>dpo_cfg <span class="op">=</span> DPOConfig(</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    output_dir<span class="op">=</span><span class="st">"./runs/mistral-dpo"</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    per_device_train_batch_size<span class="op">=</span><span class="dv">2</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    gradient_accumulation_steps<span class="op">=</span><span class="dv">8</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    num_train_epochs<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    learning_rate<span class="op">=</span><span class="fl">5e-7</span>,          <span class="co"># DPO uses *much* smaller LR than SFT</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    bf16<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    beta<span class="op">=</span><span class="fl">0.1</span>,                    <span class="co"># the KL weight</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    max_length<span class="op">=</span><span class="dv">2048</span>,</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Dataset columns: "prompt", "chosen", "rejected".</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>pref_ds <span class="op">=</span> load_dataset(<span class="st">"HuggingFaceH4/ultrafeedback_binarized"</span>, split<span class="op">=</span><span class="st">"train_prefs[:5000]"</span>)</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>dpo_trainer <span class="op">=</span> DPOTrainer(</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span>model,</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    ref_model<span class="op">=</span><span class="va">None</span>,              <span class="co"># TRL creates a frozen copy when None</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    args<span class="op">=</span>dpo_cfg,</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    train_dataset<span class="op">=</span>pref_ds,</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    processing_class<span class="op">=</span>tokenizer,</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>dpo_trainer.train()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>DPO is now the default preference-learning method for open-weight models (Zephyr, Tülu 2, Llama-3-Instruct variants). It’s not a strict replacement for PPO-RLHF in every regime — the PPO pipeline is still used at frontier labs, partly for online data collection, partly for reasons that haven’t been fully published. Follow-ups like IPO (Azar et al., 2023), KTO (Ethayarajh et al., 2024), and ORPO (Hong et al., 2024, arXiv:2403.07691) address various sharp edges of DPO (overfitting to preferences, exploding log-ratios, need for a reference model).</p>
 </section>
-<section id="instruction-tuning-specific-to-llms" class="level2">
-<h2 class="anchored" data-anchor-id="instruction-tuning-specific-to-llms">Instruction tuning (specific to LLMs)</h2>
-<p>Fine-tune a base decoder-only model on (instruction, response) pairs. The result is a chat / instruction-following model (ChatGPT, Llama-2-Chat, Mistral-Instruct).</p>
-<p>Modern recipes:</p>
+</section>
+<section id="five-failure-modes" class="level2">
+<h2 class="anchored" data-anchor-id="five-failure-modes">Five failure modes</h2>
+<ol type="1">
+<li><strong>Learning rate too high on pretrained weights.</strong> A pretraining LR (<span class="math inline">\sim 10^{-4}</span>) applied to full fine-tuning destroys the pretrained representation in a few steps. Use <span class="math inline">1\!\times\!10^{-5}</span> to <span class="math inline">5\!\times\!10^{-5}</span> for full FT, <span class="math inline">1\!\times\!10^{-4}</span> to <span class="math inline">3\!\times\!10^{-4}</span> for LoRA, <span class="math inline">5\!\times\!10^{-7}</span> to <span class="math inline">5\!\times\!10^{-6}</span> for DPO.</li>
+<li><strong>Catastrophic forgetting.</strong> Downstream task fine-tuning degrades general capability. Check with a held-out general eval (a slice of MMLU or similar) before and after.</li>
+<li><strong>Tokeniser mismatch.</strong> If you tokenise your training data with tokeniser A but load the model with tokeniser B, every training example teaches the model garbage. Always use <code>AutoTokenizer.from_pretrained(model_id)</code> and the same ID for both.</li>
+<li><strong>Loss masking bug.</strong> For instruction tuning, the loss must be computed only on response tokens, not on the instruction. If the loss is computed on the whole sequence, the model learns to reproduce the instruction verbatim, which is the opposite of helpful. <code>SFTTrainer</code> handles this when given properly formatted chat data; if you roll your own, double-check the labels tensor.</li>
+<li><strong>Over-fitting the preference data.</strong> DPO can push <span class="math inline">\log \pi_\theta / \pi_{\text{ref}}</span> to arbitrarily large magnitude on the preferred responses, sometimes degrading the base model’s generation quality. Monitor the log-ratios during training, use early stopping, and consider ORPO or IPO variants if the issue is severe.</li>
+</ol>
+</section>
+<section id="honest-caveats" class="level2">
+<h2 class="anchored" data-anchor-id="honest-caveats">Honest caveats</h2>
 <ul>
-<li><strong>SFT</strong>: supervised fine-tuning on demonstrations.</li>
-<li><strong>DPO</strong> (Direct Preference Optimisation): train on pairs of (preferred, dispreferred) responses. Replaces the older RLHF pipeline for most practical purposes.</li>
-<li><strong>RLHF</strong>: still used at frontier labs but complex (RL + reward model + base model).</li>
+<li>“LoRA matches full fine-tuning” is approximately true on standard benchmarks and the hyperparameter grid LoRA was tuned for. The full-FT comparison is sensitive to data scale, task difficulty, and how hard you tune the full-FT baseline. Papers comparing favorably to full FT often use a weak full-FT baseline.</li>
+<li>QLoRA’s quality claims are specific to the benchmarks evaluated in the paper. 4-bit base weights do incur some representation loss; whether that loss affects <em>your</em> task is empirical.</li>
+<li>DPO is simpler than PPO-RLHF but not strictly better. The preference-data regime where each dominates is still being worked out; see Rafailov et al.’s follow-ups and the comparison by Ivison et al.&nbsp;(2024, arXiv:2406.09279).</li>
+<li>The ladder presented above is a rule of thumb, not a theorem. In particular, for tasks where the pretrained model already has 95% of the capability but needs a stylistic nudge, prompting beats fine-tuning <em>at any size of training set</em> because fine-tuning risks regressions on non-target behaviours.</li>
+<li>“Catastrophic forgetting” is a measured phenomenon but its severity depends on the dataset size, learning rate, and number of epochs. Light-touch fine-tuning on a few thousand examples with low LR often leaves general capability nearly intact.</li>
+</ul>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><strong>Hu, E. J., Shen, Y., Wallis, P., et al.</strong> (2021). “LoRA: Low-Rank Adaptation of Large Language Models.” <em>ICLR 2022</em>. arXiv:2106.09685. [canonical]</li>
+<li><strong>Dettmers, T., Pagnoni, A., Holtzman, A., &amp; Zettlemoyer, L.</strong> (2023). “QLoRA: Efficient Finetuning of Quantized LLMs.” <em>NeurIPS</em>. arXiv:2305.14314. [canonical]</li>
+<li><strong>Houlsby, N., Giurgiu, A., Jastrzebski, S., et al.</strong> (2019). “Parameter-Efficient Transfer Learning for NLP.” <em>ICML</em>. arXiv:1902.00751. [canonical, adapter origin]</li>
+<li><strong>Li, X. L. &amp; Liang, P.</strong> (2021). “Prefix-Tuning: Optimizing Continuous Prompts for Generation.” <em>ACL</em>. arXiv:2101.00190. [canonical]</li>
+<li><strong>Lester, B., Al-Rfou, R., &amp; Constant, N.</strong> (2021). “The Power of Scale for Parameter-Efficient Prompt Tuning.” <em>EMNLP</em>. arXiv:2104.08691. [canonical]</li>
+<li><strong>Liu, H., Tam, D., Muqeeth, M., et al.</strong> (2022). “Few-Shot Parameter-Efficient Fine-Tuning is Better and Cheaper than In-Context Learning.” <em>NeurIPS</em> (IA³). arXiv:2205.05638. [canonical]</li>
+<li><strong>Ouyang, L., Wu, J., Jiang, X., et al.</strong> (2022). “Training language models to follow instructions with human feedback.” <em>NeurIPS</em> (InstructGPT). arXiv:2203.02155. [canonical]</li>
+<li><strong>Chung, H. W., Hou, L., Longpre, S., et al.</strong> (2022). “Scaling Instruction-Finetuned Language Models.” arXiv:2210.11416 (FLAN-T5). [canonical]</li>
+<li><strong>Touvron, H., Martin, L., Stone, K., et al.</strong> (2023). “Llama 2: Open Foundation and Fine-Tuned Chat Models.” arXiv:2307.09288. [frontier]</li>
+<li><strong>Rafailov, R., Sharma, A., Mitchell, E., et al.</strong> (2023). “Direct Preference Optimization: Your Language Model is Secretly a Reward Model.” <em>NeurIPS</em>. arXiv:2305.18290. [canonical]</li>
+<li><strong>Schulman, J., Wolski, F., Dhariwal, P., Radford, A., &amp; Klimov, O.</strong> (2017). “Proximal Policy Optimization Algorithms.” arXiv:1707.06347. [canonical]</li>
+<li><strong>Hong, J., Lee, N., &amp; Thorne, J.</strong> (2024). “ORPO: Monolithic Preference Optimization without Reference Model.” <em>EMNLP</em>. arXiv:2403.07691. [frontier]</li>
+<li><strong>Ivison, H., Wang, Y., Liu, J., et al.</strong> (2024). “Unpacking DPO and PPO: Disentangling Best Practices for Learning from Preference Feedback.” <em>NeurIPS</em>. arXiv:2406.09279. [frontier, ≤12mo]</li>
+<li><strong>McCloskey, M. &amp; Cohen, N. J.</strong> (1989). “Catastrophic Interference in Connectionist Networks: The Sequential Learning Problem.” <em>Psychology of Learning and Motivation</em> 24. [canonical, pre-transformer origin of the term]</li>
 </ul>
 </section>
 <section id="next" class="level2">
 <h2 class="anchored" data-anchor-id="next">Next</h2>
-<p>→ <a href="../lectures/05-evaluation.html">Lecture 5 · Evaluation and pitfalls</a></p>
+<p>→ <a href="../lectures/05-evaluation.html">Lecture 5 · Evaluation and pitfalls</a> — how to tell whether any of the above actually worked.</p>
 
 
 <!-- -->
@@ -1295,98 +1494,286 @@ window.Quarto = {
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "4 · Fine-tuning and adaptation"</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Full FT, LoRA/PEFT, prompt engineering — which to pick and when"</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="fu">### Status</span></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>Draft outline — expanding each section.</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Full FT, linear probing, PEFT (LoRA, QLoRA, adapters, prefix tuning), SFT, DPO"</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "A tour of the adaptation ladder from zero-shot prompting to full fine-tuning, with the math of LoRA, the memory accounting of QLoRA, and the DPO replacement for RLHF — runnable in Hugging Face PEFT + TRL."</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What you'll get from this lecture</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>By the end of this page you'll be able to:</span>
 <span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="fu">## The spectrum of adaptation</span></span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Technique <span class="pp">|</span> Params updated <span class="pp">|</span> GPU memory <span class="pp">|</span> When to use <span class="pp">|</span></span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Prompt engineering** <span class="pp">|</span> 0 <span class="pp">|</span> Inference only <span class="pp">|</span> &lt;100 examples, quick validation <span class="pp">|</span></span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **In-context learning** (few-shot) <span class="pp">|</span> 0 <span class="pp">|</span> Inference only <span class="pp">|</span> &lt;10 labelled examples <span class="pp">|</span></span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **LoRA / PEFT** <span class="pp">|</span> ~0.1-1% of base <span class="pp">|</span> Small <span class="pp">|</span> 100-10,000 examples, limited compute <span class="pp">|</span></span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Full fine-tuning** <span class="pp">|</span> 100% <span class="pp">|</span> Large <span class="pp">|</span> &gt;10,000 examples, best accuracy, have the compute <span class="pp">|</span></span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Pretraining from scratch** <span class="pp">|</span> 100% <span class="pp">|</span> Massive <span class="pp">|</span> New language / domain, no pretrained option <span class="pp">|</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Place any adaptation strategy — prompting, linear probing, LoRA, QLoRA, full fine-tuning, SFT+DPO — on the (data, compute, quality) frontier and justify your pick.</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>State the LoRA update rule, count its trainable parameters, and explain why the rank-$r$ update captures what full fine-tuning finds at a fraction of the memory.</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Explain how QLoRA fits a 65B-parameter base model in a single 48GB GPU: 4-bit NF4 quantisation, double quantisation, paged optimisers, and LoRA on top.</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Outline the SFT → reward model → PPO pipeline of RLHF and the DPO reformulation that collapses it into a single supervised loss.</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Spot the five common fine-tuning failure modes before they burn a run.</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>The code in this lecture is runnable against current Hugging Face Transformers (≥4.40), PEFT (≥0.10), and TRL (≥0.8).</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a><span class="fu">## The ladder of adaptation</span></span>
 <span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>Rule of thumb: start at the top of the ladder. Climb down only when the layer above hits a quality ceiling.</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>A fixed pretrained checkpoint is a function $f_\theta: \text{strings} \to \text{strings}$. "Adapting" means producing a related function $f_{\theta'}$ that does better on your task than $f_\theta$. The design space is parameterised by which coordinates of $\theta$ you allow to change.</span>
 <span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a><span class="fu">## Prompt engineering (the free tier)</span></span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>Zero training; iterate on the prompt. Techniques that actually help:</span>
-<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Clear instruction**: "Classify as positive, negative, or neutral. Return exactly one word."</span>
-<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Few-shot examples**: show 3–5 input-output pairs in the prompt.</span>
-<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Chain-of-thought**: ask for reasoning before the answer. Works on models &gt;~7B parameters.</span>
-<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Explicit output format**: JSON schema, delimiters, "answer within <span class="dt">&lt;</span><span class="kw">answer</span><span class="dt">&gt;</span> tags."</span>
-<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>Diminishing returns past ~500 tokens of prompt. If you're writing 2000-token prompts, consider fine-tuning instead.</span>
-<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a><span class="fu">## LoRA and the PEFT ecosystem</span></span>
-<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>Low-Rank Adaptation: freeze the pretrained model; insert small trainable matrices $A \in \mathbb{R}^{r \times d}, B \in \mathbb{R}^{d \times r}$ (rank $r$ ≪ $d$) in attention layers. Train only $A, B$. Typical: $r = 8$ or $16$, giving ~0.1% of total params trainable.</span>
-<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
-<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> peft <span class="im">import</span> LoraConfig, get_peft_model</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Technique <span class="pp">|</span> Parameters trained <span class="pp">|</span> Typical % of base <span class="pp">|</span> VRAM overhead vs inference <span class="pp">|</span> Data regime <span class="pp">|</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Prompt engineering <span class="pp">|</span> 0 <span class="pp">|</span> 0% <span class="pp">|</span> 0 <span class="pp">|</span> &lt;100 ex, any size <span class="pp">|</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> In-context learning <span class="pp">|</span> 0 <span class="pp">|</span> 0% <span class="pp">|</span> 0 <span class="pp">|</span> &lt;10 ex <span class="pp">|</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Linear probing <span class="pp">|</span> final head only <span class="pp">|</span> &lt;0.01% <span class="pp">|</span> small <span class="pp">|</span> 1k-10k ex, frozen base <span class="pp">|</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Prefix / prompt tuning <span class="pp">|</span> soft prompt vectors <span class="pp">|</span> ~0.1% <span class="pp">|</span> small <span class="pp">|</span> 1k-10k ex <span class="pp">|</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Adapters (Houlsby) <span class="pp">|</span> bottleneck layers <span class="pp">|</span> ~1-5% <span class="pp">|</span> small <span class="pp">|</span> 1k-10k ex <span class="pp">|</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> LoRA <span class="pp">|</span> low-rank $\Delta W$ <span class="pp">|</span> ~0.1-1% <span class="pp">|</span> small <span class="pp">|</span> 1k-100k ex <span class="pp">|</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> QLoRA <span class="pp">|</span> LoRA + 4-bit base <span class="pp">|</span> ~0.1-1% <span class="pp">|</span> very small <span class="pp">|</span> 1k-100k ex, big model <span class="pp">|</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Full fine-tuning <span class="pp">|</span> all weights <span class="pp">|</span> 100% <span class="pp">|</span> 3-4x inference <span class="pp">|</span> 10k+ ex <span class="pp">|</span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Continued pretraining <span class="pp">|</span> all weights <span class="pp">|</span> 100% <span class="pp">|</span> 3-4x inference <span class="pp">|</span> millions+ ex <span class="pp">|</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>The practical decision rule is "start at the top of the ladder and descend only when the layer above has clearly hit a ceiling." Three reasons. Cost scales sharply as you descend. Each step down adds failure modes. And the quality gap between modern PEFT and full fine-tuning is small on most downstream tasks when PEFT is tuned carefully (Hu et al., 2021; Dettmers et al., 2023).</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a><span class="fu">## Full fine-tuning: what the memory actually goes to</span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>For a model with $P$ parameters in half precision (<span class="in">`fp16`</span> or <span class="in">`bf16`</span>), the forward pass costs $2P$ bytes for weights. Training with Adam adds:</span>
 <span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>lora_cfg <span class="op">=</span> LoraConfig(</span>
-<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>    r<span class="op">=</span><span class="dv">16</span>, lora_alpha<span class="op">=</span><span class="dv">32</span>, lora_dropout<span class="op">=</span><span class="fl">0.05</span>,</span>
-<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>    target_modules<span class="op">=</span>[<span class="st">"q_proj"</span>, <span class="st">"v_proj"</span>],   <span class="co"># which attention matrices to adapt</span></span>
-<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>    task_type<span class="op">=</span><span class="st">"CAUSAL_LM"</span>,</span>
-<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> get_peft_model(base_model, lora_cfg)</span>
-<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>model.print_trainable_parameters()  <span class="co"># e.g. 0.3%</span></span>
-<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>Benefits:</span>
-<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Memory**: fits on a single consumer GPU for 7B-parameter models.</span>
-<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Portability**: adapter weights are ~10-100 MB; share them like fine-tunes.</span>
-<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Composability**: load multiple adapters, switch between tasks at inference.</span>
-<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a><span class="fu">## Full fine-tuning</span></span>
-<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>Still the right choice when:</span>
-<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>You have the compute (multi-GPU, A100/H100).</span>
-<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>You have &gt;10k labelled examples.</span>
-<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The target task is sufficiently different from pretraining that LoRA hits a ceiling.</span>
-<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>You own the resulting weights (for commercial reasons).</span>
-<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>Use the standard <span class="in">`Trainer`</span> API from <span class="in">`transformers`</span>:</span>
-<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
-<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> TrainingArguments, Trainer</span>
-<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>args <span class="op">=</span> TrainingArguments(</span>
-<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>    output_dir<span class="op">=</span><span class="st">"./runs/run-01"</span>,</span>
-<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>    learning_rate<span class="op">=</span><span class="fl">2e-5</span>, per_device_train_batch_size<span class="op">=</span><span class="dv">16</span>,</span>
-<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>    num_train_epochs<span class="op">=</span><span class="dv">3</span>, weight_decay<span class="op">=</span><span class="fl">0.01</span>,</span>
-<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>    evaluation_strategy<span class="op">=</span><span class="st">"epoch"</span>, save_strategy<span class="op">=</span><span class="st">"epoch"</span>,</span>
-<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>    load_best_model_at_end<span class="op">=</span><span class="va">True</span>, metric_for_best_model<span class="op">=</span><span class="st">"f1"</span>,</span>
-<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a>    fp16<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a>trainer <span class="op">=</span> Trainer(model<span class="op">=</span>model, args<span class="op">=</span>args, train_dataset<span class="op">=</span>train_ds, eval_dataset<span class="op">=</span>val_ds)</span>
-<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a>trainer.train()</span>
-<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a><span class="fu">## Instruction tuning (specific to LLMs)</span></span>
-<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a>Fine-tune a base decoder-only model on (instruction, response) pairs. The result is a chat / instruction-following model (ChatGPT, Llama-2-Chat, Mistral-Instruct).</span>
-<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a>Modern recipes:</span>
-<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**SFT**: supervised fine-tuning on demonstrations.</span>
-<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**DPO** (Direct Preference Optimisation): train on pairs of (preferred, dispreferred) responses. Replaces the older RLHF pipeline for most practical purposes.</span>
-<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**RLHF**: still used at frontier labs but complex (RL + reward model + base model).</span>
-<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
-<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 5 · Evaluation and pitfalls</span><span class="co">](05-evaluation.qmd)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Gradients: $2P$ bytes (same dtype as weights).</span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Optimiser state: $8P$ bytes for Adam in <span class="in">`fp32`</span> — first moment $m_t$ and second moment $v_t$ at 4 bytes each.</span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Activations: depends on batch size, sequence length, and whether you're using activation checkpointing; typically $O(\text{batch} \cdot \text{seq} \cdot \text{layers} \cdot d)$.</span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>Total: roughly $16P$ bytes before activations, so a 7B-parameter model needs $\sim$112 GB of weight+grad+optimiser state before you've put a single example through. This is why a 7B model with a single H100 (80 GB) requires either activation checkpointing, ZeRO-2/3 offload, FSDP sharding across multiple GPUs, or 8-bit optimisers to fit.</span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>**Catastrophic forgetting.** The model that was pretrained on 15T tokens has useful general capability. Full fine-tuning on a 10k-example downstream dataset will overwrite parts of that capability — French ability, code, basic arithmetic, obscure factual knowledge. McCloskey &amp; Cohen (1989) named this failure mode in connectionist models; it reappeared for pretrained transformers once we started fine-tuning them. Mitigations: mix in replay examples from the pretraining distribution, use lower learning rates ($1<span class="sc">\!</span>\times<span class="sc">\!</span>10^{-5}$ to $5<span class="sc">\!</span>\times<span class="sc">\!</span>10^{-5}$, two orders of magnitude lower than pretraining), limit the number of epochs, or avoid full FT entirely in favour of PEFT.</span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a><span class="fu">## Linear probing: the ceiling-limited baseline</span></span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a>Freeze the base model; train only a new head. For classification, this is a logistic regression on top of the pooled encoder output. For LLMs, this is almost never useful on its own — a frozen base has no path to adapt its internal representations.</span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>Linear probing *is* useful as a diagnostic: if linear probing already gets 95% on your task, the pretrained representation already contains what you need and a complex fine-tune is overkill. If linear probing gets 60% but LoRA gets 85%, the representations need to be shifted, and PEFT is doing real work (not just overfitting the head).</span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a><span class="fu">## LoRA: the low-rank update</span></span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a>Hu et al. (2021, arXiv:2106.09685), published at ICLR 2022. The hypothesis is that the *update* needed to adapt a pretrained model to a downstream task has low intrinsic rank, even if the full parameter space is high-dimensional. Formalised: replace a fine-tuned weight matrix $W + \Delta W$ with</span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>W + \Delta W \approx W + B A,</span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a>where $W \in \mathbb{R}^{d \times d}$ is the frozen pretrained weight and $B \in \mathbb{R}^{d \times r}$, $A \in \mathbb{R}^{r \times d}$ are the trainable low-rank factors, with $r \ll d$. Initialise $A$ with Gaussian noise and $B$ with zeros, so $BA = 0$ at the start of training — the adapted model starts identical to the base.</span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>The forward pass is</span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>h = W x + \frac{\alpha}{r} B A x,</span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>with $\alpha$ a scalar hyperparameter controlling the magnitude of the update. The factor $\alpha / r$ decouples effective step size from rank: changing $r$ doesn't require retuning the learning rate.</span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>**Parameter count.** A LoRA adapter on $W \in \mathbb{R}^{d \times d}$ has $2 d r$ trainable parameters instead of $d^2$. For $d = 4096$ and $r = 8$: $2 \cdot 4096 \cdot 8 = 65{,}536$ trainable vs $16{,}777{,}216$ full — a factor of 256 reduction on that matrix. Across a 7B model, adapting attention Q/V projections with $r = 8$ gives roughly $0.1\%$ of the model trainable.</span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>**Memory.** Gradients and optimiser state are proportional to the number of *trainable* parameters, not total. The frozen base weights only need their forward value ($P$ bytes at fp16 or less under quantisation). For LoRA on a 7B base: optimiser + gradient state for 0.1% of params is $\sim$70 MB instead of $\sim$84 GB. This is the whole reason LoRA fits on a consumer GPU.</span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>**Which matrices to adapt.** The LoRA paper adapts attention $W_Q$ and $W_V$. Subsequent work (QLoRA; the PEFT library defaults) finds it often helps to adapt all four attention matrices $W_Q, W_K, W_V, W_O$, and sometimes the FFN as well. Adapting more matrices costs more trainable parameters and often improves quality on hard tasks; the optimum is task-dependent.</span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>**Merging.** At inference you can compute $W' = W + (\alpha/r) BA$ once and discard the LoRA factors, giving a standard-shaped model with zero inference overhead. Alternatively, keep the LoRA factors separate and switch adapters at serve time to multi-task a single base — the "composability" argument.</span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a><span class="fu">## The PEFT zoo beyond LoRA</span></span>
+<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a>LoRA dominates in practice, but it has close relatives.</span>
+<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a>**Adapters** (Houlsby et al., 2019, ICML arXiv:1902.00751). Insert a small <span class="in">`down_project → nonlinearity → up_project`</span> bottleneck after each transformer sub-layer, with a residual connection. The bottleneck is typically 64-128 dimensional. Adapters add inference latency; LoRA merges away. Adapters nevertheless came first and inspired the whole PEFT direction.</span>
+<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a>**Prefix tuning** (Li &amp; Liang, 2021, ACL arXiv:2101.00190). Prepend $k$ learned *key* and *value* vectors to every attention layer — effectively a per-layer soft prompt that extends the KV cache. Changes the attention but not the weights. Works best on generation tasks.</span>
+<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a>**Prompt tuning** (Lester, Al-Rfou &amp; Constant, 2021, EMNLP arXiv:2104.08691). The minimal version of prefix tuning: learn only an input-layer soft prompt (continuous embeddings prepended to the token embeddings). Fewer parameters than prefix tuning; quality gap vs LoRA is noticeable below ~10B parameters and narrows at scale.</span>
+<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a>**IA$^3$** (Liu et al., 2022, NeurIPS arXiv:2205.05638). Rescale activations with learned per-feature vectors inside attention and FFN. Even fewer parameters than LoRA; competitive on classification, weaker on generation.</span>
+<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a>LoRA won in practice because it (a) adapts the actual weight computation rather than a side path, (b) merges at inference with zero overhead, (c) is implemented, tested, and documented everywhere, and (d) composes cleanly with quantisation (QLoRA).</span>
+<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a><span class="fu">## QLoRA: fitting a 65B model on a single GPU</span></span>
+<span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a>Dettmers, Pagnoni, Holtzman &amp; Zettlemoyer (2023, NeurIPS arXiv:2305.14314). Three tricks stacked on top of LoRA.</span>
+<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a>**4-bit NormalFloat (NF4).** Pretrained transformer weights are approximately normally distributed. NF4 is a 4-bit quantile-quantisation scheme fitted to a standard normal: 16 levels placed at the quantiles of $\mathcal{N}(0, 1)$. Each weight block is normalised by its absolute max, rescaled, and bucketed into one of 16 values. Decompressing a weight back to fp16 is a lookup + a multiply.</span>
+<span id="cb3-96"><a href="#cb3-96" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-97"><a href="#cb3-97" aria-hidden="true" tabindex="-1"></a>**Double quantisation.** The per-block scaling constants themselves (one float32 per block of 64 weights) take 0.5 bits per weight — significant at 4-bit precision. Double quantisation quantises these constants into 8 bits and stores their scale factor at coarser granularity, saving another $\sim 0.37$ bits per weight.</span>
+<span id="cb3-98"><a href="#cb3-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-99"><a href="#cb3-99" aria-hidden="true" tabindex="-1"></a>**Paged optimisers.** Spike in optimiser memory during long sequences can push you over the GPU limit; paged optimisers transparently page tensors to CPU under memory pressure using NVIDIA's unified memory, trading latency for capacity.</span>
+<span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a>**The combination.** A base model at 4 bits + LoRA adapters trained at bf16 fits a 65B-parameter model on a single 48 GB GPU, with downstream quality within noise of full 16-bit LoRA on a wide range of tasks (per the QLoRA paper's own evaluation). The forward pass dequantises weights on the fly; the backward pass updates only the LoRA factors in bf16.</span>
+<span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a>Caveat worth flagging: QLoRA's "matches full fine-tuning" claim is on the benchmarks the paper tested (MMLU, Vicuna evaluations), not a universal statement. On tasks with heavy tail distributions, long context, or extreme out-of-distribution shift, 4-bit base quality degradation can matter. Test on your task.</span>
+<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a><span class="fu">## Instruction fine-tuning: making a base model follow instructions</span></span>
+<span id="cb3-106"><a href="#cb3-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-107"><a href="#cb3-107" aria-hidden="true" tabindex="-1"></a>A base causal LM continues text. It does not, by default, follow the instructions in the text. To get instruction-following behaviour, fine-tune on <span class="in">`(instruction, response)`</span> pairs with the standard next-token cross-entropy, masking the loss on the instruction tokens so only the response contributes to the gradient.</span>
+<span id="cb3-108"><a href="#cb3-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-109"><a href="#cb3-109" aria-hidden="true" tabindex="-1"></a>The modern recipe lineage:</span>
+<span id="cb3-110"><a href="#cb3-110" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-111"><a href="#cb3-111" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**FLAN / FLAN-T5** (Wei et al., 2022 and Chung et al., 2022, arXiv:2210.11416). Instruction-tune on hundreds of NLP tasks reformatted into natural-language instructions.</span>
+<span id="cb3-112"><a href="#cb3-112" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**InstructGPT** (Ouyang et al., 2022, NeurIPS arXiv:2203.02155). SFT on human demonstrations + RLHF. This is the direct precursor of ChatGPT.</span>
+<span id="cb3-113"><a href="#cb3-113" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Alpaca** (Taori et al., 2023, Stanford technical report). SFT on 52k instructions generated by GPT-3.5 — the "self-instruct" distillation pattern. Non-commercial because of the data licensing.</span>
+<span id="cb3-114"><a href="#cb3-114" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Llama-2-Chat** (Touvron et al., 2023, arXiv:2307.09288). SFT + rejection sampling + RLHF with two reward models (helpfulness and safety). The first fully open-weight production chat model.</span>
+<span id="cb3-115"><a href="#cb3-115" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Zephyr / Tülu / open-ended instruction models**. Modern open recipes: SFT on carefully curated data, then DPO.</span>
+<span id="cb3-116"><a href="#cb3-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-117"><a href="#cb3-117" aria-hidden="true" tabindex="-1"></a>A typical SFT loop with Hugging Face TRL (<span class="in">`SFTTrainer`</span>):</span>
+<span id="cb3-118"><a href="#cb3-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-119"><a href="#cb3-119" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
+<span id="cb3-120"><a href="#cb3-120" aria-hidden="true" tabindex="-1"></a><span class="co"># Treating this as: minimal working example. Production needs eval, checkpointing, logging.</span></span>
+<span id="cb3-121"><a href="#cb3-121" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datasets <span class="im">import</span> load_dataset</span>
+<span id="cb3-122"><a href="#cb3-122" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig</span>
+<span id="cb3-123"><a href="#cb3-123" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> peft <span class="im">import</span> LoraConfig</span>
+<span id="cb3-124"><a href="#cb3-124" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> trl <span class="im">import</span> SFTTrainer, SFTConfig</span>
+<span id="cb3-125"><a href="#cb3-125" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb3-126"><a href="#cb3-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-127"><a href="#cb3-127" aria-hidden="true" tabindex="-1"></a>model_id <span class="op">=</span> <span class="st">"mistralai/Mistral-7B-v0.1"</span></span>
+<span id="cb3-128"><a href="#cb3-128" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-129"><a href="#cb3-129" aria-hidden="true" tabindex="-1"></a><span class="co"># 4-bit quantisation + LoRA = QLoRA.</span></span>
+<span id="cb3-130"><a href="#cb3-130" aria-hidden="true" tabindex="-1"></a>bnb_config <span class="op">=</span> BitsAndBytesConfig(</span>
+<span id="cb3-131"><a href="#cb3-131" aria-hidden="true" tabindex="-1"></a>    load_in_4bit<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb3-132"><a href="#cb3-132" aria-hidden="true" tabindex="-1"></a>    bnb_4bit_quant_type<span class="op">=</span><span class="st">"nf4"</span>,</span>
+<span id="cb3-133"><a href="#cb3-133" aria-hidden="true" tabindex="-1"></a>    bnb_4bit_use_double_quant<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb3-134"><a href="#cb3-134" aria-hidden="true" tabindex="-1"></a>    bnb_4bit_compute_dtype<span class="op">=</span>torch.bfloat16,</span>
+<span id="cb3-135"><a href="#cb3-135" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-136"><a href="#cb3-136" aria-hidden="true" tabindex="-1"></a>tokenizer <span class="op">=</span> AutoTokenizer.from_pretrained(model_id)</span>
+<span id="cb3-137"><a href="#cb3-137" aria-hidden="true" tabindex="-1"></a>tokenizer.pad_token <span class="op">=</span> tokenizer.eos_token  <span class="co"># Mistral has no pad token by default</span></span>
+<span id="cb3-138"><a href="#cb3-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-139"><a href="#cb3-139" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> AutoModelForCausalLM.from_pretrained(</span>
+<span id="cb3-140"><a href="#cb3-140" aria-hidden="true" tabindex="-1"></a>    model_id,</span>
+<span id="cb3-141"><a href="#cb3-141" aria-hidden="true" tabindex="-1"></a>    quantization_config<span class="op">=</span>bnb_config,</span>
+<span id="cb3-142"><a href="#cb3-142" aria-hidden="true" tabindex="-1"></a>    device_map<span class="op">=</span><span class="st">"auto"</span>,</span>
+<span id="cb3-143"><a href="#cb3-143" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-144"><a href="#cb3-144" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-145"><a href="#cb3-145" aria-hidden="true" tabindex="-1"></a>peft_cfg <span class="op">=</span> LoraConfig(</span>
+<span id="cb3-146"><a href="#cb3-146" aria-hidden="true" tabindex="-1"></a>    r<span class="op">=</span><span class="dv">16</span>,</span>
+<span id="cb3-147"><a href="#cb3-147" aria-hidden="true" tabindex="-1"></a>    lora_alpha<span class="op">=</span><span class="dv">32</span>,</span>
+<span id="cb3-148"><a href="#cb3-148" aria-hidden="true" tabindex="-1"></a>    lora_dropout<span class="op">=</span><span class="fl">0.05</span>,</span>
+<span id="cb3-149"><a href="#cb3-149" aria-hidden="true" tabindex="-1"></a>    bias<span class="op">=</span><span class="st">"none"</span>,</span>
+<span id="cb3-150"><a href="#cb3-150" aria-hidden="true" tabindex="-1"></a>    task_type<span class="op">=</span><span class="st">"CAUSAL_LM"</span>,</span>
+<span id="cb3-151"><a href="#cb3-151" aria-hidden="true" tabindex="-1"></a>    target_modules<span class="op">=</span>[<span class="st">"q_proj"</span>, <span class="st">"k_proj"</span>, <span class="st">"v_proj"</span>, <span class="st">"o_proj"</span>],</span>
+<span id="cb3-152"><a href="#cb3-152" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-153"><a href="#cb3-153" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-154"><a href="#cb3-154" aria-hidden="true" tabindex="-1"></a><span class="co"># Dataset of {"prompt": ..., "completion": ...} pairs, or chat-formatted messages.</span></span>
+<span id="cb3-155"><a href="#cb3-155" aria-hidden="true" tabindex="-1"></a>ds <span class="op">=</span> load_dataset(<span class="st">"HuggingFaceH4/ultrachat_200k"</span>, split<span class="op">=</span><span class="st">"train_sft[:5000]"</span>)</span>
+<span id="cb3-156"><a href="#cb3-156" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-157"><a href="#cb3-157" aria-hidden="true" tabindex="-1"></a>sft_cfg <span class="op">=</span> SFTConfig(</span>
+<span id="cb3-158"><a href="#cb3-158" aria-hidden="true" tabindex="-1"></a>    output_dir<span class="op">=</span><span class="st">"./runs/mistral-qlora-sft"</span>,</span>
+<span id="cb3-159"><a href="#cb3-159" aria-hidden="true" tabindex="-1"></a>    per_device_train_batch_size<span class="op">=</span><span class="dv">4</span>,</span>
+<span id="cb3-160"><a href="#cb3-160" aria-hidden="true" tabindex="-1"></a>    gradient_accumulation_steps<span class="op">=</span><span class="dv">4</span>,</span>
+<span id="cb3-161"><a href="#cb3-161" aria-hidden="true" tabindex="-1"></a>    num_train_epochs<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="cb3-162"><a href="#cb3-162" aria-hidden="true" tabindex="-1"></a>    learning_rate<span class="op">=</span><span class="fl">2e-4</span>,         <span class="co"># higher than full FT — LoRA is more forgiving</span></span>
+<span id="cb3-163"><a href="#cb3-163" aria-hidden="true" tabindex="-1"></a>    bf16<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb3-164"><a href="#cb3-164" aria-hidden="true" tabindex="-1"></a>    logging_steps<span class="op">=</span><span class="dv">20</span>,</span>
+<span id="cb3-165"><a href="#cb3-165" aria-hidden="true" tabindex="-1"></a>    save_strategy<span class="op">=</span><span class="st">"epoch"</span>,</span>
+<span id="cb3-166"><a href="#cb3-166" aria-hidden="true" tabindex="-1"></a>    max_length<span class="op">=</span><span class="dv">2048</span>,</span>
+<span id="cb3-167"><a href="#cb3-167" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-168"><a href="#cb3-168" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-169"><a href="#cb3-169" aria-hidden="true" tabindex="-1"></a>trainer <span class="op">=</span> SFTTrainer(</span>
+<span id="cb3-170"><a href="#cb3-170" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span>model,</span>
+<span id="cb3-171"><a href="#cb3-171" aria-hidden="true" tabindex="-1"></a>    args<span class="op">=</span>sft_cfg,</span>
+<span id="cb3-172"><a href="#cb3-172" aria-hidden="true" tabindex="-1"></a>    train_dataset<span class="op">=</span>ds,</span>
+<span id="cb3-173"><a href="#cb3-173" aria-hidden="true" tabindex="-1"></a>    peft_config<span class="op">=</span>peft_cfg,</span>
+<span id="cb3-174"><a href="#cb3-174" aria-hidden="true" tabindex="-1"></a>    processing_class<span class="op">=</span>tokenizer,</span>
+<span id="cb3-175"><a href="#cb3-175" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-176"><a href="#cb3-176" aria-hidden="true" tabindex="-1"></a>trainer.train()</span>
+<span id="cb3-177"><a href="#cb3-177" aria-hidden="true" tabindex="-1"></a>trainer.save_model()            <span class="co"># saves LoRA adapter weights (~100 MB)</span></span>
+<span id="cb3-178"><a href="#cb3-178" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-179"><a href="#cb3-179" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-180"><a href="#cb3-180" aria-hidden="true" tabindex="-1"></a>Three practical notes. The learning rate for LoRA is 1-2 orders of magnitude higher than for full fine-tuning because the untrained $A, B$ factors start random and need large steps. <span class="in">`target_modules`</span> controls which weight matrices get adapters; for Llama-style models the list above is a sensible default. <span class="in">`SFTTrainer`</span> masks loss on the prompt automatically when given chat-formatted data.</span>
+<span id="cb3-181"><a href="#cb3-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-182"><a href="#cb3-182" aria-hidden="true" tabindex="-1"></a><span class="fu">## RLHF, briefly, and DPO, in full</span></span>
+<span id="cb3-183"><a href="#cb3-183" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-184"><a href="#cb3-184" aria-hidden="true" tabindex="-1"></a><span class="fu">### RLHF (Ouyang et al., 2022)</span></span>
+<span id="cb3-185"><a href="#cb3-185" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-186"><a href="#cb3-186" aria-hidden="true" tabindex="-1"></a>The three-stage pipeline:</span>
+<span id="cb3-187"><a href="#cb3-187" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-188"><a href="#cb3-188" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**SFT.** Fine-tune the base model on human-written demonstrations of desired behaviour.</span>
+<span id="cb3-189"><a href="#cb3-189" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Reward model.** Collect pairs $(x, y_w, y_l)$ where $y_w$ is the human-preferred response and $y_l$ the dispreferred. Train a reward model $r_\phi(x, y)$ — typically a copy of the base model with a scalar head — under the Bradley-Terry preference model:</span>
+<span id="cb3-190"><a href="#cb3-190" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-191"><a href="#cb3-191" aria-hidden="true" tabindex="-1"></a>P(y_w \succ y_l \mid x) = \sigma(r_\phi(x, y_w) - r_\phi(x, y_l)).</span>
+<span id="cb3-192"><a href="#cb3-192" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-193"><a href="#cb3-193" aria-hidden="true" tabindex="-1"></a>Loss is binary cross-entropy against the human preference label.</span>
+<span id="cb3-194"><a href="#cb3-194" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**PPO.** Optimise the LM $\pi_\theta$ with proximal policy optimisation to maximise the KL-regularised expected reward</span>
+<span id="cb3-195"><a href="#cb3-195" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-196"><a href="#cb3-196" aria-hidden="true" tabindex="-1"></a>\max_\theta \; \mathbb{E}_{x \sim D, \, y \sim \pi_\theta(\cdot | x)} \left[ r_\phi(x, y) - \beta \log \tfrac{\pi_\theta(y | x)}{\pi_{\text{ref}}(y | x)} \right],</span>
+<span id="cb3-197"><a href="#cb3-197" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-198"><a href="#cb3-198" aria-hidden="true" tabindex="-1"></a>with $\pi_{\text{ref}}$ the SFT checkpoint. The KL term stops the policy from drifting to adversarial outputs that game the reward model.</span>
+<span id="cb3-199"><a href="#cb3-199" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-200"><a href="#cb3-200" aria-hidden="true" tabindex="-1"></a>PPO is expensive, unstable, hyperparameter-sensitive, and requires simultaneously holding the policy, the reference, the reward model, and (for Adam) two copies of optimiser state — four model-sized objects in memory. The pipeline is also brittle: reward hacking, mode collapse, instability across seeds.</span>
+<span id="cb3-201"><a href="#cb3-201" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-202"><a href="#cb3-202" aria-hidden="true" tabindex="-1"></a><span class="fu">### DPO (Rafailov et al., 2023, NeurIPS arXiv:2305.18290)</span></span>
+<span id="cb3-203"><a href="#cb3-203" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-204"><a href="#cb3-204" aria-hidden="true" tabindex="-1"></a>Direct Preference Optimisation reformulates RLHF as supervised learning. The key insight: the KL-regularised RL problem above has a closed-form optimal policy</span>
+<span id="cb3-205"><a href="#cb3-205" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-206"><a href="#cb3-206" aria-hidden="true" tabindex="-1"></a>\pi^*(y | x) \propto \pi_{\text{ref}}(y | x) \exp(r(x, y) / \beta).</span>
+<span id="cb3-207"><a href="#cb3-207" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-208"><a href="#cb3-208" aria-hidden="true" tabindex="-1"></a>Invert this to express $r$ in terms of $\pi^*$ and $\pi_{\text{ref}}$:</span>
+<span id="cb3-209"><a href="#cb3-209" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-210"><a href="#cb3-210" aria-hidden="true" tabindex="-1"></a>r(x, y) = \beta \log \frac{\pi^*(y | x)}{\pi_{\text{ref}}(y | x)} + \beta \log Z(x).</span>
+<span id="cb3-211"><a href="#cb3-211" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-212"><a href="#cb3-212" aria-hidden="true" tabindex="-1"></a>Plug into the Bradley-Terry preference likelihood; the $\log Z(x)$ cancels across $(y_w, y_l)$. Result: a supervised loss on preference pairs, no reward model trained, no RL:</span>
+<span id="cb3-213"><a href="#cb3-213" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-214"><a href="#cb3-214" aria-hidden="true" tabindex="-1"></a>\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(x, y_w, y_l) \sim D} \left[ \log \sigma \!\left( \beta \log \frac{\pi_\theta(y_w | x)}{\pi_{\text{ref}}(y_w | x)} - \beta \log \frac{\pi_\theta(y_l | x)}{\pi_{\text{ref}}(y_l | x)} \right) \right].</span>
+<span id="cb3-215"><a href="#cb3-215" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-216"><a href="#cb3-216" aria-hidden="true" tabindex="-1"></a>Train by gradient descent against this loss, with $\beta$ playing the role of the KL weight. Two model-sized objects in memory ($\pi_\theta$ and $\pi_{\text{ref}}$), no reward model, no PPO.</span>
+<span id="cb3-217"><a href="#cb3-217" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-218"><a href="#cb3-218" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
+<span id="cb3-219"><a href="#cb3-219" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> trl <span class="im">import</span> DPOTrainer, DPOConfig</span>
+<span id="cb3-220"><a href="#cb3-220" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-221"><a href="#cb3-221" aria-hidden="true" tabindex="-1"></a>dpo_cfg <span class="op">=</span> DPOConfig(</span>
+<span id="cb3-222"><a href="#cb3-222" aria-hidden="true" tabindex="-1"></a>    output_dir<span class="op">=</span><span class="st">"./runs/mistral-dpo"</span>,</span>
+<span id="cb3-223"><a href="#cb3-223" aria-hidden="true" tabindex="-1"></a>    per_device_train_batch_size<span class="op">=</span><span class="dv">2</span>,</span>
+<span id="cb3-224"><a href="#cb3-224" aria-hidden="true" tabindex="-1"></a>    gradient_accumulation_steps<span class="op">=</span><span class="dv">8</span>,</span>
+<span id="cb3-225"><a href="#cb3-225" aria-hidden="true" tabindex="-1"></a>    num_train_epochs<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="cb3-226"><a href="#cb3-226" aria-hidden="true" tabindex="-1"></a>    learning_rate<span class="op">=</span><span class="fl">5e-7</span>,          <span class="co"># DPO uses *much* smaller LR than SFT</span></span>
+<span id="cb3-227"><a href="#cb3-227" aria-hidden="true" tabindex="-1"></a>    bf16<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb3-228"><a href="#cb3-228" aria-hidden="true" tabindex="-1"></a>    beta<span class="op">=</span><span class="fl">0.1</span>,                    <span class="co"># the KL weight</span></span>
+<span id="cb3-229"><a href="#cb3-229" aria-hidden="true" tabindex="-1"></a>    max_length<span class="op">=</span><span class="dv">2048</span>,</span>
+<span id="cb3-230"><a href="#cb3-230" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-231"><a href="#cb3-231" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-232"><a href="#cb3-232" aria-hidden="true" tabindex="-1"></a><span class="co"># Dataset columns: "prompt", "chosen", "rejected".</span></span>
+<span id="cb3-233"><a href="#cb3-233" aria-hidden="true" tabindex="-1"></a>pref_ds <span class="op">=</span> load_dataset(<span class="st">"HuggingFaceH4/ultrafeedback_binarized"</span>, split<span class="op">=</span><span class="st">"train_prefs[:5000]"</span>)</span>
+<span id="cb3-234"><a href="#cb3-234" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-235"><a href="#cb3-235" aria-hidden="true" tabindex="-1"></a>dpo_trainer <span class="op">=</span> DPOTrainer(</span>
+<span id="cb3-236"><a href="#cb3-236" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span>model,</span>
+<span id="cb3-237"><a href="#cb3-237" aria-hidden="true" tabindex="-1"></a>    ref_model<span class="op">=</span><span class="va">None</span>,              <span class="co"># TRL creates a frozen copy when None</span></span>
+<span id="cb3-238"><a href="#cb3-238" aria-hidden="true" tabindex="-1"></a>    args<span class="op">=</span>dpo_cfg,</span>
+<span id="cb3-239"><a href="#cb3-239" aria-hidden="true" tabindex="-1"></a>    train_dataset<span class="op">=</span>pref_ds,</span>
+<span id="cb3-240"><a href="#cb3-240" aria-hidden="true" tabindex="-1"></a>    processing_class<span class="op">=</span>tokenizer,</span>
+<span id="cb3-241"><a href="#cb3-241" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-242"><a href="#cb3-242" aria-hidden="true" tabindex="-1"></a>dpo_trainer.train()</span>
+<span id="cb3-243"><a href="#cb3-243" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-244"><a href="#cb3-244" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-245"><a href="#cb3-245" aria-hidden="true" tabindex="-1"></a>DPO is now the default preference-learning method for open-weight models (Zephyr, Tülu 2, Llama-3-Instruct variants). It's not a strict replacement for PPO-RLHF in every regime — the PPO pipeline is still used at frontier labs, partly for online data collection, partly for reasons that haven't been fully published. Follow-ups like IPO (Azar et al., 2023), KTO (Ethayarajh et al., 2024), and ORPO (Hong et al., 2024, arXiv:2403.07691) address various sharp edges of DPO (overfitting to preferences, exploding log-ratios, need for a reference model).</span>
+<span id="cb3-246"><a href="#cb3-246" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-247"><a href="#cb3-247" aria-hidden="true" tabindex="-1"></a><span class="fu">## Five failure modes</span></span>
+<span id="cb3-248"><a href="#cb3-248" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-249"><a href="#cb3-249" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Learning rate too high on pretrained weights.** A pretraining LR ($\sim 10^{-4}$) applied to full fine-tuning destroys the pretrained representation in a few steps. Use $1<span class="sc">\!</span>\times<span class="sc">\!</span>10^{-5}$ to $5<span class="sc">\!</span>\times<span class="sc">\!</span>10^{-5}$ for full FT, $1<span class="sc">\!</span>\times<span class="sc">\!</span>10^{-4}$ to $3<span class="sc">\!</span>\times<span class="sc">\!</span>10^{-4}$ for LoRA, $5<span class="sc">\!</span>\times<span class="sc">\!</span>10^{-7}$ to $5<span class="sc">\!</span>\times<span class="sc">\!</span>10^{-6}$ for DPO.</span>
+<span id="cb3-250"><a href="#cb3-250" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Catastrophic forgetting.** Downstream task fine-tuning degrades general capability. Check with a held-out general eval (a slice of MMLU or similar) before and after.</span>
+<span id="cb3-251"><a href="#cb3-251" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Tokeniser mismatch.** If you tokenise your training data with tokeniser A but load the model with tokeniser B, every training example teaches the model garbage. Always use <span class="in">`AutoTokenizer.from_pretrained(model_id)`</span> and the same ID for both.</span>
+<span id="cb3-252"><a href="#cb3-252" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**Loss masking bug.** For instruction tuning, the loss must be computed only on response tokens, not on the instruction. If the loss is computed on the whole sequence, the model learns to reproduce the instruction verbatim, which is the opposite of helpful. <span class="in">`SFTTrainer`</span> handles this when given properly formatted chat data; if you roll your own, double-check the labels tensor.</span>
+<span id="cb3-253"><a href="#cb3-253" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Over-fitting the preference data.** DPO can push $\log \pi_\theta / \pi_{\text{ref}}$ to arbitrarily large magnitude on the preferred responses, sometimes degrading the base model's generation quality. Monitor the log-ratios during training, use early stopping, and consider ORPO or IPO variants if the issue is severe.</span>
+<span id="cb3-254"><a href="#cb3-254" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-255"><a href="#cb3-255" aria-hidden="true" tabindex="-1"></a><span class="fu">## Honest caveats</span></span>
+<span id="cb3-256"><a href="#cb3-256" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-257"><a href="#cb3-257" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>"LoRA matches full fine-tuning" is approximately true on standard benchmarks and the hyperparameter grid LoRA was tuned for. The full-FT comparison is sensitive to data scale, task difficulty, and how hard you tune the full-FT baseline. Papers comparing favorably to full FT often use a weak full-FT baseline.</span>
+<span id="cb3-258"><a href="#cb3-258" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>QLoRA's quality claims are specific to the benchmarks evaluated in the paper. 4-bit base weights do incur some representation loss; whether that loss affects *your* task is empirical.</span>
+<span id="cb3-259"><a href="#cb3-259" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>DPO is simpler than PPO-RLHF but not strictly better. The preference-data regime where each dominates is still being worked out; see Rafailov et al.'s follow-ups and the comparison by Ivison et al. (2024, arXiv:2406.09279).</span>
+<span id="cb3-260"><a href="#cb3-260" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The ladder presented above is a rule of thumb, not a theorem. In particular, for tasks where the pretrained model already has 95% of the capability but needs a stylistic nudge, prompting beats fine-tuning *at any size of training set* because fine-tuning risks regressions on non-target behaviours.</span>
+<span id="cb3-261"><a href="#cb3-261" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>"Catastrophic forgetting" is a measured phenomenon but its severity depends on the dataset size, learning rate, and number of epochs. Light-touch fine-tuning on a few thousand examples with low LR often leaves general capability nearly intact.</span>
+<span id="cb3-262"><a href="#cb3-262" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-263"><a href="#cb3-263" aria-hidden="true" tabindex="-1"></a><span class="fu">## References</span></span>
+<span id="cb3-264"><a href="#cb3-264" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-265"><a href="#cb3-265" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Hu, E. J., Shen, Y., Wallis, P., et al.** (2021). "LoRA: Low-Rank Adaptation of Large Language Models." *ICLR 2022*. arXiv:2106.09685. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb3-266"><a href="#cb3-266" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dettmers, T., Pagnoni, A., Holtzman, A., &amp; Zettlemoyer, L.** (2023). "QLoRA: Efficient Finetuning of Quantized LLMs." *NeurIPS*. arXiv:2305.14314. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb3-267"><a href="#cb3-267" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Houlsby, N., Giurgiu, A., Jastrzebski, S., et al.** (2019). "Parameter-Efficient Transfer Learning for NLP." *ICML*. arXiv:1902.00751. <span class="co">[</span><span class="ot">canonical, adapter origin</span><span class="co">]</span></span>
+<span id="cb3-268"><a href="#cb3-268" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Li, X. L. &amp; Liang, P.** (2021). "Prefix-Tuning: Optimizing Continuous Prompts for Generation." *ACL*. arXiv:2101.00190. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb3-269"><a href="#cb3-269" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Lester, B., Al-Rfou, R., &amp; Constant, N.** (2021). "The Power of Scale for Parameter-Efficient Prompt Tuning." *EMNLP*. arXiv:2104.08691. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb3-270"><a href="#cb3-270" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Liu, H., Tam, D., Muqeeth, M., et al.** (2022). "Few-Shot Parameter-Efficient Fine-Tuning is Better and Cheaper than In-Context Learning." *NeurIPS* (IA³). arXiv:2205.05638. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb3-271"><a href="#cb3-271" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ouyang, L., Wu, J., Jiang, X., et al.** (2022). "Training language models to follow instructions with human feedback." *NeurIPS* (InstructGPT). arXiv:2203.02155. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb3-272"><a href="#cb3-272" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Chung, H. W., Hou, L., Longpre, S., et al.** (2022). "Scaling Instruction-Finetuned Language Models." arXiv:2210.11416 (FLAN-T5). <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb3-273"><a href="#cb3-273" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Touvron, H., Martin, L., Stone, K., et al.** (2023). "Llama 2: Open Foundation and Fine-Tuned Chat Models." arXiv:2307.09288. <span class="co">[</span><span class="ot">frontier</span><span class="co">]</span></span>
+<span id="cb3-274"><a href="#cb3-274" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Rafailov, R., Sharma, A., Mitchell, E., et al.** (2023). "Direct Preference Optimization: Your Language Model is Secretly a Reward Model." *NeurIPS*. arXiv:2305.18290. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb3-275"><a href="#cb3-275" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Schulman, J., Wolski, F., Dhariwal, P., Radford, A., &amp; Klimov, O.** (2017). "Proximal Policy Optimization Algorithms." arXiv:1707.06347. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb3-276"><a href="#cb3-276" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Hong, J., Lee, N., &amp; Thorne, J.** (2024). "ORPO: Monolithic Preference Optimization without Reference Model." *EMNLP*. arXiv:2403.07691. <span class="co">[</span><span class="ot">frontier</span><span class="co">]</span></span>
+<span id="cb3-277"><a href="#cb3-277" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ivison, H., Wang, Y., Liu, J., et al.** (2024). "Unpacking DPO and PPO: Disentangling Best Practices for Learning from Preference Feedback." *NeurIPS*. arXiv:2406.09279. <span class="co">[</span><span class="ot">frontier, ≤12mo</span><span class="co">]</span></span>
+<span id="cb3-278"><a href="#cb3-278" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**McCloskey, M. &amp; Cohen, N. J.** (1989). "Catastrophic Interference in Connectionist Networks: The Sequential Learning Problem." *Psychology of Learning and Motivation* 24. <span class="co">[</span><span class="ot">canonical, pre-transformer origin of the term</span><span class="co">]</span></span>
+<span id="cb3-279"><a href="#cb3-279" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-280"><a href="#cb3-280" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
+<span id="cb3-281"><a href="#cb3-281" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-282"><a href="#cb3-282" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 5 · Evaluation and pitfalls</span><span class="co">](05-evaluation.qmd)</span> — how to tell whether any of the above actually worked.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">

@@ -6,6 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
+<meta name="description" content="A working NLP evaluation toolkit: BLEU/ROUGE/BERTScore/COMET and what each misses, the GLUE → MMLU → arena pipeline and its leakage problems, LM-as-judge with its biases, and a checklist for honest evaluation.">
 
 <title>5 · Evaluation and pitfalls – NLP — AIRINA Labs</title>
 <style>
@@ -85,9 +86,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-8257bcfefb53ce571a305e9cff3adb0f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-a8b0219742e85bcefcb71ef9e5640123.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -117,6 +118,49 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 }</script>
 <style>html{ scroll-behavior: smooth; }</style>
 
+  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 <link rel="stylesheet" href="../assets/styles.css">
 </head>
@@ -492,17 +536,33 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#benchmark-gaming-is-the-default" id="toc-benchmark-gaming-is-the-default" class="nav-link active" data-scroll-target="#benchmark-gaming-is-the-default">Benchmark gaming is the default</a>
+  <li><a href="#what-youll-get-from-this-lecture" id="toc-what-youll-get-from-this-lecture" class="nav-link active" data-scroll-target="#what-youll-get-from-this-lecture">What you’ll get from this lecture</a></li>
+  <li><a href="#metrics-by-task-with-what-they-miss" id="toc-metrics-by-task-with-what-they-miss" class="nav-link" data-scroll-target="#metrics-by-task-with-what-they-miss">Metrics by task, with what they miss</a>
   <ul class="collapse">
-  <li><a href="#benchmark-leakage" id="toc-benchmark-leakage" class="nav-link" data-scroll-target="#benchmark-leakage">1. Benchmark leakage</a></li>
-  <li><a href="#prompt-sensitivity" id="toc-prompt-sensitivity" class="nav-link" data-scroll-target="#prompt-sensitivity">2. Prompt sensitivity</a></li>
-  <li><a href="#selection-bias-in-the-writeup" id="toc-selection-bias-in-the-writeup" class="nav-link" data-scroll-target="#selection-bias-in-the-writeup">3. Selection bias in the writeup</a></li>
-  <li><a href="#dataset-artefacts" id="toc-dataset-artefacts" class="nav-link" data-scroll-target="#dataset-artefacts">4. Dataset artefacts</a></li>
+  <li><a href="#classification" id="toc-classification" class="nav-link" data-scroll-target="#classification">Classification</a></li>
+  <li><a href="#machine-translation" id="toc-machine-translation" class="nav-link" data-scroll-target="#machine-translation">Machine translation</a></li>
+  <li><a href="#summarisation" id="toc-summarisation" class="nav-link" data-scroll-target="#summarisation">Summarisation</a></li>
+  <li><a href="#extractive-qa-squad-style" id="toc-extractive-qa-squad-style" class="nav-link" data-scroll-target="#extractive-qa-squad-style">Extractive QA (SQuAD-style)</a></li>
+  <li><a href="#language-modelling" id="toc-language-modelling" class="nav-link" data-scroll-target="#language-modelling">Language modelling</a></li>
+  <li><a href="#open-ended-generation" id="toc-open-ended-generation" class="nav-link" data-scroll-target="#open-ended-generation">Open-ended generation</a></li>
   </ul></li>
-  <li><a href="#metrics-that-actually-measure-what-you-care-about" id="toc-metrics-that-actually-measure-what-you-care-about" class="nav-link" data-scroll-target="#metrics-that-actually-measure-what-you-care-about">Metrics that actually measure what you care about</a></li>
-  <li><a href="#llm-as-judge" id="toc-llm-as-judge" class="nav-link" data-scroll-target="#llm-as-judge">LLM-as-judge</a></li>
-  <li><a href="#the-checklist-for-honest-evaluation" id="toc-the-checklist-for-honest-evaluation" class="nav-link" data-scroll-target="#the-checklist-for-honest-evaluation">The checklist for honest evaluation</a></li>
-  <li><a href="#return" id="toc-return" class="nav-link" data-scroll-target="#return">Return</a></li>
+  <li><a href="#the-benchmark-landscape" id="toc-the-benchmark-landscape" class="nav-link" data-scroll-target="#the-benchmark-landscape">The benchmark landscape</a>
+  <ul class="collapse">
+  <li><a href="#glue-and-superglue" id="toc-glue-and-superglue" class="nav-link" data-scroll-target="#glue-and-superglue">GLUE and SuperGLUE</a></li>
+  <li><a href="#mmlu" id="toc-mmlu" class="nav-link" data-scroll-target="#mmlu">MMLU</a></li>
+  <li><a href="#helm-and-big-bench" id="toc-helm-and-big-bench" class="nav-link" data-scroll-target="#helm-and-big-bench">HELM and BIG-bench</a></li>
+  <li><a href="#capability-specific-benchmarks" id="toc-capability-specific-benchmarks" class="nav-link" data-scroll-target="#capability-specific-benchmarks">Capability-specific benchmarks</a></li>
+  </ul></li>
+  <li><a href="#lm-as-judge-scale-with-asterisks" id="toc-lm-as-judge-scale-with-asterisks" class="nav-link" data-scroll-target="#lm-as-judge-scale-with-asterisks">LM-as-judge: scale with asterisks</a>
+  <ul class="collapse">
+  <li><a href="#chatbot-arena" id="toc-chatbot-arena" class="nav-link" data-scroll-target="#chatbot-arena">Chatbot Arena</a></li>
+  <li><a href="#discipline-for-lm-as-judge-in-your-own-evals" id="toc-discipline-for-lm-as-judge-in-your-own-evals" class="nav-link" data-scroll-target="#discipline-for-lm-as-judge-in-your-own-evals">Discipline for LM-as-judge in your own evals</a></li>
+  </ul></li>
+  <li><a href="#human-evaluation-when-you-need-it" id="toc-human-evaluation-when-you-need-it" class="nav-link" data-scroll-target="#human-evaluation-when-you-need-it">Human evaluation, when you need it</a></li>
+  <li><a href="#benchmark-hygiene-a-six-point-checklist" id="toc-benchmark-hygiene-a-six-point-checklist" class="nav-link" data-scroll-target="#benchmark-hygiene-a-six-point-checklist">Benchmark hygiene — a six-point checklist</a></li>
+  <li><a href="#honest-caveats" id="toc-honest-caveats" class="nav-link" data-scroll-target="#honest-caveats">Honest caveats</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  <li><a href="#next" id="toc-next" class="nav-link" data-scroll-target="#next">Next</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/nlp/edit/main/lectures/05-evaluation.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/nlp/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -513,9 +573,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../lectures/01-why-nlp-is-hard.html">Lectures</a></li><li class="breadcrumb-item"><a href="../lectures/05-evaluation.html">5 · Evaluation and pitfalls</a></li></ol></nav>
 <div class="quarto-title">
 <div class="quarto-title-block"><div><h1 class="title">5 · Evaluation and pitfalls</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
-<p class="subtitle lead">Why reported numbers are optimistic, and how to measure what you actually care about</p>
+<p class="subtitle lead">Task metrics, benchmark hygiene, LM-as-judge — and why the reported numbers are optimistic</p>
 </div>
 
+<div>
+  <div class="description">
+    A working NLP evaluation toolkit: BLEU/ROUGE/BERTScore/COMET and what each misses, the GLUE → MMLU → arena pipeline and its leakage problems, LM-as-judge with its biases, and a checklist for honest evaluation.
+  </div>
+</div>
 
 
 <div class="quarto-title-meta">
@@ -530,116 +595,269 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<div class="callout callout-style-default callout-warning callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Status
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>Draft outline — expanding with case studies.</p>
-</div>
-</div>
-<section id="benchmark-gaming-is-the-default" class="level2">
-<h2 class="anchored" data-anchor-id="benchmark-gaming-is-the-default">Benchmark gaming is the default</h2>
-<p>A result on GLUE / SuperGLUE / MMLU is useful as a signal but not as a ground truth. Four reasons the numbers you read are optimistic:</p>
-<section id="benchmark-leakage" class="level3">
-<h3 class="anchored" data-anchor-id="benchmark-leakage">1. Benchmark leakage</h3>
-<p>Many popular benchmarks are on GitHub and the open web. They end up in pretraining corpora without the model developers realising. A model scoring 95% on a benchmark it has memorised is uninformative.</p>
-<p>Mitigation: use held-out contemporary benchmarks (post-training-cutoff), or your own private evaluation set.</p>
-</section>
-<section id="prompt-sensitivity" class="level3">
-<h3 class="anchored" data-anchor-id="prompt-sensitivity">2. Prompt sensitivity</h3>
-<p>Reported LLM numbers often come from one prompt. Try 5 semantically equivalent prompts and the standard deviation can be 10-30 percentage points. The single number has no confidence interval attached.</p>
-<p>Mitigation: report mean + std across prompt variants, or use multi-prompt averaging in the evaluation.</p>
-</section>
-<section id="selection-bias-in-the-writeup" class="level3">
-<h3 class="anchored" data-anchor-id="selection-bias-in-the-writeup">3. Selection bias in the writeup</h3>
-<p>Authors tune on the held-out set (even “accidentally” via re-training with different seeds and picking the best). The reported number is the best of many attempts, not an unbiased estimate.</p>
-<p>Mitigation: a <em>final</em> test set used only once, after everything is frozen.</p>
-</section>
-<section id="dataset-artefacts" class="level3">
-<h3 class="anchored" data-anchor-id="dataset-artefacts">4. Dataset artefacts</h3>
-<p>Classical example: SNLI (Stanford Natural Language Inference). Models could achieve 67% accuracy using only the <em>hypothesis</em>, ignoring the premise — because hypothesis length and lexical cues correlated with the label. The benchmark didn’t measure what it claimed to measure.</p>
-<p>Mitigation: ablation studies on inputs. If your model can score well on a degraded input, something is wrong.</p>
-</section>
-</section>
-<section id="metrics-that-actually-measure-what-you-care-about" class="level2">
-<h2 class="anchored" data-anchor-id="metrics-that-actually-measure-what-you-care-about">Metrics that actually measure what you care about</h2>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Task</th>
-<th>Default metric</th>
-<th>Pitfall</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Classification</td>
-<td>F1 (not accuracy) on imbalanced data</td>
-<td>ROC-AUC can be deceptive</td>
-</tr>
-<tr class="even">
-<td>Translation</td>
-<td>BLEU, chrF, COMET (COMET best)</td>
-<td>BLEU penalises valid paraphrases</td>
-</tr>
-<tr class="odd">
-<td>Summarisation</td>
-<td>ROUGE + human eval</td>
-<td>ROUGE rewards lexical overlap, not quality</td>
-</tr>
-<tr class="even">
-<td>Open generation</td>
-<td>Human eval, model-as-judge (carefully)</td>
-<td>No automatic metric is trustworthy</td>
-</tr>
-<tr class="odd">
-<td>QA</td>
-<td>Exact match + F1 on span</td>
-<td>EM is brittle to minor paraphrase</td>
-</tr>
-<tr class="even">
-<td>Embedding quality</td>
-<td>MTEB score + domain-specific retrieval</td>
-<td>General benchmarks hide domain gaps</td>
-</tr>
-</tbody>
-</table>
-</section>
-<section id="llm-as-judge" class="level2">
-<h2 class="anchored" data-anchor-id="llm-as-judge">LLM-as-judge</h2>
-<p>For open generation, the state-of-the-art automatic metric in 2026 is “ask another LLM to judge”. Works surprisingly well but requires discipline:</p>
+<section id="what-youll-get-from-this-lecture" class="level2">
+<h2 class="anchored" data-anchor-id="what-youll-get-from-this-lecture">What you’ll get from this lecture</h2>
+<p>By the end of this page you’ll be able to:</p>
 <ul>
-<li><strong>Specify the rubric</strong> (helpfulness, honesty, harmlessness, correctness).</li>
-<li><strong>Blind the judge</strong> to which system is which.</li>
-<li><strong>Report inter-judge agreement</strong> (correlate with human raters on a subset).</li>
-<li><strong>Beware of biases</strong>: LLM judges favour longer, more-formal responses and their own outputs.</li>
+<li>Pick the right automatic metric for your task (classification, translation, summarisation, open generation, QA, LM) and name its specific failure mode.</li>
+<li>Distinguish lexical-overlap metrics (BLEU, ROUGE, F1 over spans) from learned metrics (BERTScore, COMET, BLEURT), and know when the extra cost of a learned metric pays off.</li>
+<li>Audit a benchmark for contamination, saturation, construct validity, and format dependence before you report a number on it.</li>
+<li>Use LM-as-judge responsibly: name its three known biases, blind the judge, calibrate against humans, and report inter-rater agreement.</li>
+<li>Apply a six-point checklist to any evaluation claim — your own or someone else’s — before believing it.</li>
+</ul>
+<p>The grounding thesis: evaluation is where NLP pretends to be a science, and the pretence is leaky. Most published numbers are upper bounds under favourable conditions, not estimates of real-world performance. This lecture is a tour of why, and what to do about it.</p>
+</section>
+<section id="metrics-by-task-with-what-they-miss" class="level2">
+<h2 class="anchored" data-anchor-id="metrics-by-task-with-what-they-miss">Metrics by task, with what they miss</h2>
+<section id="classification" class="level3">
+<h3 class="anchored" data-anchor-id="classification">Classification</h3>
+<p>Accuracy, precision, recall, <span class="math inline">F_1</span>. The question is whether your classes are balanced.</p>
+<ul>
+<li><strong>Balanced classes.</strong> Accuracy is fine as a summary; a confusion matrix tells you more.</li>
+<li><strong>Imbalanced classes.</strong> Accuracy of the majority-class predictor is <span class="math inline">p_{\max}</span>; a model scoring 95% on a 95/5 split has learned nothing. Use per-class <span class="math inline">F_1</span> and the macro-<span class="math inline">F_1</span> average.</li>
+<li><strong>Ranking rather than labelling.</strong> ROC-AUC, PR-AUC. ROC-AUC is misleading on heavy imbalance because the ROC curve lives mostly in the top-left and most of the area reflects uninteresting operating points; PR-AUC (equivalently, average precision) is the better summary for rare positives.</li>
+<li><strong>Calibration.</strong> A model’s probabilities should match empirical frequencies. Measure with the Brier score or expected calibration error (ECE). Modern deep models — including LLM classifiers — are frequently miscalibrated and overconfident (Guo et al., 2017, ICML arXiv:1706.04599).</li>
 </ul>
 </section>
-<section id="the-checklist-for-honest-evaluation" class="level2">
-<h2 class="anchored" data-anchor-id="the-checklist-for-honest-evaluation">The checklist for honest evaluation</h2>
+<section id="machine-translation" class="level3">
+<h3 class="anchored" data-anchor-id="machine-translation">Machine translation</h3>
+<p>The field’s historical workhorse is BLEU (Papineni, Roukos, Ward &amp; Zhu, 2002, ACL). BLEU is a modified <span class="math inline">n</span>-gram precision between candidate and reference, with a brevity penalty: <span class="math display">
+\mathrm{BLEU} = \mathrm{BP} \cdot \exp\!\left( \sum_{n=1}^{N} w_n \log p_n \right),
+</span> with <span class="math inline">p_n</span> the clipped <span class="math inline">n</span>-gram precision at order <span class="math inline">n</span>, <span class="math inline">w_n = 1/N</span>, and <span class="math inline">\mathrm{BP} = \min(1, \exp(1 - r/c))</span> for reference length <span class="math inline">r</span> and candidate length <span class="math inline">c</span>. BLEU became the field standard through a mix of simplicity, early correlation with human judgement, and path dependence.</p>
+<p>What BLEU misses, concretely:</p>
+<ul>
+<li><strong>Paraphrase.</strong> “The cat sat on the mat” vs “On the mat sat the cat” — identical meaning, low BLEU.</li>
+<li><strong>Synonymy.</strong> “The automobile is fast” vs “The car is fast” — single-word substitution tanks BLEU.</li>
+<li><strong>Morphology.</strong> For agglutinative or morphologically rich languages, <span class="math inline">n</span>-gram overlap on surface forms penalises valid inflections.</li>
+<li><strong>Length gaming.</strong> The brevity penalty handles one end; over-length candidates are not penalised comparably.</li>
+<li><strong>Single-reference bias.</strong> BLEU scores depend heavily on how many references you provide and their diversity.</li>
+</ul>
+<p>Modern choices:</p>
+<ul>
+<li><strong>chrF++</strong> (Popović, 2015, WMT). Character-<span class="math inline">n</span>-gram <span class="math inline">F</span>-score with word-level bigrams mixed in. More robust to morphology than BLEU, especially for non-English targets. Default alongside BLEU in current WMT evaluations.</li>
+<li><strong>COMET</strong> (Rei, Stewart, Farinha &amp; Lavie, 2020, EMNLP arXiv:2009.09025). Trained metric: encode source, reference, and candidate with a multilingual encoder (XLM-R), regress to human quality ratings. Correlates with human judgement much better than BLEU on WMT shared tasks. Successive versions (COMET-22, XCOMET) extend the training data and the error-span localisation.</li>
+<li><strong>BLEURT</strong> (Sellam, Das &amp; Parikh, 2020, ACL arXiv:2004.04696). Trained metric from Google: BERT fine-tuned on synthetic + human-rated pairs. Similar philosophy to COMET, with a different training recipe.</li>
+</ul>
+<p>Use COMET as your primary MT metric in 2026. Report BLEU and chrF++ alongside for comparability with older papers.</p>
+</section>
+<section id="summarisation" class="level3">
+<h3 class="anchored" data-anchor-id="summarisation">Summarisation</h3>
+<p>ROUGE (Lin, 2004, ACL workshop): <span class="math inline">n</span>-gram recall between candidate summary and reference summary. <span class="math display">
+\mathrm{ROUGE\text{-}N} = \frac{\sum_{s \in \text{ref}} \sum_{\text{gram}_n \in s} \mathrm{count_{match}}(\text{gram}_n)}{\sum_{s \in \text{ref}} \sum_{\text{gram}_n \in s} \mathrm{count}(\text{gram}_n)}.
+</span> ROUGE-1 (unigrams), ROUGE-2 (bigrams), ROUGE-L (longest common subsequence) are the standard trio.</p>
+<p>ROUGE rewards lexical overlap with the reference, which is a weak proxy for summary quality. Three specific failure modes.</p>
+<ul>
+<li><strong>Extractive vs abstractive gap.</strong> A model that copies spans from the article verbatim scores well on ROUGE; an abstractive model that paraphrases may score lower while being more useful.</li>
+<li><strong>Factuality is invisible to ROUGE.</strong> Modern LLM summarisers can hallucinate confidently and still score well on ROUGE because the hallucinated sentences share vocabulary with the input.</li>
+<li><strong>Reference quality.</strong> ROUGE is bounded by reference quality. If the reference summaries are themselves poor (a known issue in XSUM; Maynez et al., 2020, ACL arXiv:2005.00661), ROUGE is gaming a flawed target.</li>
+</ul>
+<p>Modern alternatives:</p>
+<ul>
+<li><strong>BERTScore</strong> (Zhang, Kishore, Wu, Weinberger &amp; Artzi, 2020, ICLR arXiv:1904.09675). Cosine similarity between contextual BERT embeddings of candidate and reference tokens, aggregated via maximum alignment. Captures paraphrase better than ROUGE.</li>
+<li><strong>QuestEval</strong> (Scialom et al., 2021, EMNLP arXiv:2103.12693). Asks whether questions answerable from the source are also answerable from the summary, and vice versa. Correlates with factual consistency.</li>
+<li><strong>FactCC / SummaC</strong> and the factual-consistency metric family — explicitly targets hallucination.</li>
+</ul>
+</section>
+<section id="extractive-qa-squad-style" class="level3">
+<h3 class="anchored" data-anchor-id="extractive-qa-squad-style">Extractive QA (SQuAD-style)</h3>
+<p>Exact match (EM) and token <span class="math inline">F_1</span> against reference spans. <span class="math display">
+F_1 = \frac{2 \cdot \mathrm{prec} \cdot \mathrm{rec}}{\mathrm{prec} + \mathrm{rec}},
+</span> with precision and recall over the multiset of tokens in the predicted vs reference answer. EM is brittle to spacing, punctuation, articles. <span class="math inline">F_1</span> handles those. Neither captures meaning: “Barack Hussein Obama II” vs “Obama” gets a partial <span class="math inline">F_1</span> despite being essentially correct.</p>
+</section>
+<section id="language-modelling" class="level3">
+<h3 class="anchored" data-anchor-id="language-modelling">Language modelling</h3>
+<p>Perplexity: <span class="math display">
+\mathrm{PPL}(D) = \exp\!\left( -\frac{1}{N} \sum_{i=1}^{N} \log p_\theta(x_i \mid x_{&lt;i}) \right).
+</span> Perplexity is well-defined, differentiable, and directly measures the quantity a language model is trained to minimise. Three caveats.</p>
+<ul>
+<li><strong>Perplexity is tokeniser-dependent.</strong> You cannot compare perplexities across models with different tokenisers. Normalise to bits-per-byte or bits-per-character for cross-tokeniser comparisons.</li>
+<li><strong>Lower perplexity does not strictly imply better downstream performance.</strong> It correlates well across moderate differences within a model family (Hoffmann et al., 2022, NeurIPS arXiv:2203.15556) but breaks down across families and architectures.</li>
+<li><strong>Perplexity on a specific held-out set.</strong> The data distribution matters. Perplexity on WikiText-103 does not predict perplexity on medical notes.</li>
+</ul>
+</section>
+<section id="open-ended-generation" class="level3">
+<h3 class="anchored" data-anchor-id="open-ended-generation">Open-ended generation</h3>
+<p>No automatic metric is trustworthy. Lexical-overlap metrics measure imitation; learned metrics like BERTScore measure surface similarity but miss factuality and coherence. The field’s working answer is LM-as-judge, discussed below, with human evaluation as the ultimate but expensive arbiter.</p>
+</section>
+</section>
+<section id="the-benchmark-landscape" class="level2">
+<h2 class="anchored" data-anchor-id="the-benchmark-landscape">The benchmark landscape</h2>
+<section id="glue-and-superglue" class="level3">
+<h3 class="anchored" data-anchor-id="glue-and-superglue">GLUE and SuperGLUE</h3>
+<p>GLUE (Wang et al., 2018, ICLR 2019 arXiv:1804.07461) was a composite benchmark of nine English-language understanding tasks: sentence-pair classification, single-sentence tasks, and QA-style datasets. It drove a cycle where new pretrained models reported GLUE scores for comparability. By 2019 the top models exceeded human performance on GLUE, and SuperGLUE (Wang et al., 2019, NeurIPS arXiv:1905.00537) was constructed as a harder successor. SuperGLUE in turn was saturated within two years.</p>
+<p>Takeaway: a static benchmark saturates on a timescale shorter than the development cycle of the models benchmarked on it. The “remaining headroom” on GLUE / SuperGLUE / common LM benchmarks is uninformative about real-world capability gaps.</p>
+</section>
+<section id="mmlu" class="level3">
+<h3 class="anchored" data-anchor-id="mmlu">MMLU</h3>
+<p>Massive Multitask Language Understanding (Hendrycks et al., 2021, ICLR arXiv:2009.03300). 57 multiple-choice subjects from elementary math to professional law, drawn from online exams and textbooks. MMLU became the default LLM capability benchmark post-GPT-3.</p>
+<p>Four specific problems with MMLU scores as reported today.</p>
 <ol type="1">
-<li>A test set the model has never seen (not during training, not during prompt tuning).</li>
-<li>Multiple prompt variants with their std reported.</li>
-<li>The right metric for the task — F1 not accuracy for imbalance, COMET not BLEU for translation.</li>
-<li>A degraded-input baseline (strip the premise, scramble words) to catch artefacts.</li>
-<li>Error analysis on at least 50 wrong predictions. Patterns, not just percentages.</li>
-<li>A confidence interval or bootstrap.</li>
+<li><strong>Contamination.</strong> MMLU questions are on the open web; they have leaked into pretraining corpora for essentially every modern LLM. Reported MMLU numbers are mixtures of ability and memorisation. Several papers (Elangovan et al., 2021; Oren et al., 2024, arXiv:2310.17623 “Proving Test Set Contamination”) document this empirically.</li>
+<li><strong>Multiple-choice format sensitivity.</strong> Chat-style LLMs are tuned to produce text, not pick answer letters. Different scoring protocols (likelihood over choices, letter extraction from generation, MT-Bench-style free-form answer + rubric) give different numbers on the same model.</li>
+<li><strong>Narrow format.</strong> Multiple-choice over short-context factual recall misses reasoning, generation quality, instruction-following, long-context use, agentic behaviour, tool use.</li>
+<li><strong>Variance.</strong> MMLU scores are often reported to two decimal places when the actual noise across prompts and seeds is <span class="math inline">\pm 1\text{-}2</span> percentage points.</li>
 </ol>
 </section>
-<section id="return" class="level2">
-<h2 class="anchored" data-anchor-id="return">Return</h2>
-<p>To <a href="../index.html">course home</a> · or try <a href="../labs/01-first-pipeline.html">Lab 1 · First Hugging Face pipeline</a></p>
+<section id="helm-and-big-bench" class="level3">
+<h3 class="anchored" data-anchor-id="helm-and-big-bench">HELM and BIG-bench</h3>
+<p>HELM (Liang et al., 2022, TMLR arXiv:2211.09110) and BIG-bench (Srivastava et al., 2023, TMLR arXiv:2206.04615) were explicit reactions to the saturation and narrowness of GLUE / MMLU. HELM standardises 42 scenarios across accuracy, calibration, robustness, fairness, bias, toxicity, and efficiency. BIG-bench collected 200+ tasks from the community.</p>
+<p>Both are too broad to be the headline number of a model release. They’re useful as diagnostic batteries — “how does this model do across the capability map?” — but they don’t substitute for a focused evaluation of your use case.</p>
+</section>
+<section id="capability-specific-benchmarks" class="level3">
+<h3 class="anchored" data-anchor-id="capability-specific-benchmarks">Capability-specific benchmarks</h3>
+<p>As the generic benchmarks saturated, the field moved to targeted ones:</p>
+<ul>
+<li><strong>Code.</strong> HumanEval (Chen et al., 2021, arXiv:2107.03374) — 164 Python problems with unit tests. MBPP (Austin et al., 2021, arXiv:2108.07732). Both heavily memorised by now; SWE-bench (Jimenez et al., 2024, ICLR arXiv:2310.06770) extends to repository-level issue fixing and is harder to contaminate because it requires editing real repos.</li>
+<li><strong>Math.</strong> GSM8K (Cobbe et al., 2021, arXiv:2110.14168) for grade-school word problems; MATH (Hendrycks et al., 2021, NeurIPS arXiv:2103.03874) for competition-level problems. AIME problems are used by frontier labs as a harder tier.</li>
+<li><strong>Graduate science.</strong> GPQA (Rein et al., 2024, COLM arXiv:2311.12022) — multiple-choice physics/chemistry/biology questions written by domain PhDs, designed to be “Google-proof.”</li>
+<li><strong>Factuality.</strong> TruthfulQA (Lin, Hilton &amp; Evans, 2022, ACL arXiv:2109.07958) — questions designed to elicit common misconceptions.</li>
+<li><strong>Long context.</strong> RULER (Hsieh et al., 2024, arXiv:2404.06654), Needle-in-a-Haystack, LongBench. All moving targets.</li>
+<li><strong>Agentic.</strong> WebArena, GAIA, SWE-bench, τ-bench. These are still the frontier; their stability and construct validity are open questions.</li>
+</ul>
+<p>The recurring pattern: a benchmark is sharp at first, saturates within a year or two, gets replaced by a harder successor. Any claim conditioned on “state of the art on benchmark X” has a shelf life measured in months.</p>
+</section>
+</section>
+<section id="lm-as-judge-scale-with-asterisks" class="level2">
+<h2 class="anchored" data-anchor-id="lm-as-judge-scale-with-asterisks">LM-as-judge: scale with asterisks</h2>
+<p>Zheng et al.&nbsp;(2023, NeurIPS arXiv:2306.05685) — “Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena” — made LM-as-judge a field-standard tool. The setup: given a prompt and two candidate responses, ask a strong LM (GPT-4 or similar) which it prefers, under a rubric. Aggregate across many prompts to get a quality score or a win-rate.</p>
+<p>Why it works. Human evaluation is expensive, slow, and inconsistent. LM judges are cheap, fast, and reproducible (temperature 0, fixed prompt). On MT-Bench, GPT-4-as-judge agrees with human judges at roughly human-human agreement rates on single-turn prompts.</p>
+<p>Three documented biases, from the MT-Bench paper and follow-ups.</p>
+<ol type="1">
+<li><strong>Verbosity bias.</strong> Judges prefer longer responses even when the shorter one is more accurate. The bias is consistent across judge models and robust to rubric wording.</li>
+<li><strong>Position bias.</strong> The response shown first (or second, depending on model) is more likely to be chosen. The MT-Bench recipe is to run each pairwise comparison in both orders and treat disagreement as a tie.</li>
+<li><strong>Self-preference / own-model bias.</strong> A judge of family <span class="math inline">F</span> tends to prefer outputs from model family <span class="math inline">F</span>. When you use GPT-4 to evaluate a GPT-4 derivative, you are measuring agreement with GPT-4’s style as much as objective quality.</li>
+</ol>
+<p>A fourth, less-cited but important: <strong>circular validation</strong>. When the model being evaluated was RLHF-trained against a reward model that in turn correlates with GPT-4 judgments (because the preference data was annotated or filtered by GPT-4), LM-as-judge measures “did RLHF succeed at matching GPT-4” rather than “is the model good.”</p>
+<section id="chatbot-arena" class="level3">
+<h3 class="anchored" data-anchor-id="chatbot-arena">Chatbot Arena</h3>
+<p>Chiang et al.&nbsp;(2024, ICML arXiv:2403.04132). Humans in the wild submit prompts, see two anonymous model responses, pick a preferred one. Elo ratings are computed from the pairwise outcomes.</p>
+<p>Strengths: real human preferences, diverse prompts, continuously updated. Weaknesses: prompts skew toward conversational and benchmark-adjacent (the user population is self-selecting); hard to replicate specific numbers because the data stream changes; vulnerable to prompt-gaming by model developers who know their models’ strengths. Still the best single public signal of real-world chat quality as of writing.</p>
+</section>
+<section id="discipline-for-lm-as-judge-in-your-own-evals" class="level3">
+<h3 class="anchored" data-anchor-id="discipline-for-lm-as-judge-in-your-own-evals">Discipline for LM-as-judge in your own evals</h3>
+<ul>
+<li><strong>Blind the judge</strong> to which model produced which output.</li>
+<li><strong>Run each pairwise comparison in both orders</strong>, average, flag the inconsistency rate.</li>
+<li><strong>Specify the rubric</strong> — “helpfulness, factual accuracy, and conciseness, in that order” beats “which is better.” The judge will follow explicit criteria more reliably than it will infer them.</li>
+<li><strong>Calibrate against human raters</strong> on a subset (100-500 examples). Report Cohen’s <span class="math inline">\kappa</span> or Krippendorff’s <span class="math inline">\alpha</span> between the LM judge and your human raters. If <span class="math inline">\kappa &lt; 0.4</span>, the LM judge is not substitutable for humans on your task.</li>
+<li><strong>Don’t use a judge from the family you are evaluating.</strong> Prefer cross-family judges (e.g., evaluate a Llama fine-tune with GPT-4 and Claude, not with another Llama).</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Treating this as: minimal pairwise LM-judge template.</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Calls to the judge API are stubbed; swap in your provider.</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> typing <span class="im">import</span> Literal</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>Verdict <span class="op">=</span> Literal[<span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"tie"</span>]</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>JUDGE_PROMPT <span class="op">=</span> <span class="st">"""You will see a user question and two candidate responses, labelled A and B.</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="st">Pick the better response under this rubric, in order:</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="st">1. Factual accuracy on any verifiable claim.</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="st">2. Direct responsiveness to the user's question.</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="st">3. Clarity and absence of unnecessary length.</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="st">Answer with exactly one of: A, B, tie. Do not explain.</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="st">Question:</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="sc">{question}</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="st">Response A:</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="sc">{resp_a}</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="st">Response B:</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="sc">{resp_b}</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="st">"""</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> judge_once(question: <span class="bu">str</span>, resp_a: <span class="bu">str</span>, resp_b: <span class="bu">str</span>, call_llm) <span class="op">-&gt;</span> Verdict:</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> call_llm(JUDGE_PROMPT.<span class="bu">format</span>(question<span class="op">=</span>question, resp_a<span class="op">=</span>resp_a, resp_b<span class="op">=</span>resp_b))</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> out.strip().upper()</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> out.startswith(<span class="st">"A"</span>):</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">"A"</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> out.startswith(<span class="st">"B"</span>):</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">"B"</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">"tie"</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pairwise_two_orders(question: <span class="bu">str</span>, resp_x: <span class="bu">str</span>, resp_y: <span class="bu">str</span>, call_llm) <span class="op">-&gt;</span> Verdict:</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Call the judge in both orders; return the consensus, tie on disagreement."""</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    first  <span class="op">=</span> judge_once(question, resp_x, resp_y, call_llm)      <span class="co"># X as A, Y as B</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>    second <span class="op">=</span> judge_once(question, resp_y, resp_x, call_llm)      <span class="co"># swap</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Translate `second` back into X-vs-Y space.</span></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    second_in_xy: Verdict <span class="op">=</span> <span class="st">"tie"</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> second <span class="op">==</span> <span class="st">"A"</span>:</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>        second_in_xy <span class="op">=</span> <span class="st">"B"</span>                                       <span class="co"># the swapped A was Y</span></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> second <span class="op">==</span> <span class="st">"B"</span>:</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>        second_in_xy <span class="op">=</span> <span class="st">"A"</span>                                       <span class="co"># the swapped B was X</span></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> first <span class="op">==</span> second_in_xy:</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> first</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">"tie"</span>                                                 <span class="co"># position-sensitive → tie</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Report the fraction of pairs where <code>first != second_in_xy</code> as the position-sensitivity rate. On MT-Bench with GPT-4 this is typically 10-20%; treating those pairs as ties is the standard conservative choice.</p>
+</section>
+</section>
+<section id="human-evaluation-when-you-need-it" class="level2">
+<h2 class="anchored" data-anchor-id="human-evaluation-when-you-need-it">Human evaluation, when you need it</h2>
+<p>Three modes.</p>
+<ul>
+<li><strong>Absolute rating.</strong> Raters score responses on a Likert scale (1-5, 1-7). Simple but susceptible to rater drift, centre bias, and anchoring. Compute inter-rater reliability with Krippendorff’s <span class="math inline">\alpha</span> or ICC(2,k). <span class="math inline">\alpha &gt; 0.67</span> is the usual threshold for “usable.”</li>
+<li><strong>Pairwise preference.</strong> Raters pick between two responses. Easier for raters, more statistically efficient per label, directly feeds Elo / Bradley-Terry.</li>
+<li><strong>Elo rating.</strong> Treat pairwise preferences as game outcomes; compute an Elo rating per model. Non-transitive effects are a known issue in LLM Elo (A beats B, B beats C, C beats A at above-chance rates on different prompt distributions).</li>
+</ul>
+<p>Rater-reliability discipline: recruit annotators who match the deployment population, train them on a calibration set, run inter-rater checks on every round, report <span class="math inline">\alpha</span> alongside your headline numbers. Without this, “human eval” is theatre.</p>
+</section>
+<section id="benchmark-hygiene-a-six-point-checklist" class="level2">
+<h2 class="anchored" data-anchor-id="benchmark-hygiene-a-six-point-checklist">Benchmark hygiene — a six-point checklist</h2>
+<p>Apply to any evaluation claim before believing it. This includes claims you are about to publish yourself.</p>
+<ol type="1">
+<li><strong>Contamination check.</strong> Is the eval set likely to be in the pretraining corpus? For web-sourced benchmarks (MMLU, HumanEval, SQuAD), assume yes unless proven otherwise. For post-training-cutoff evals or private sets, probably not.</li>
+<li><strong>Format independence.</strong> Does the number change when you change the prompt wording, the answer-choice ordering, or the scoring protocol? Report mean and standard deviation across at least three prompt variants.</li>
+<li><strong>Baseline strength.</strong> Is the baseline a current strong model with tuned hyperparameters, or a straw-man? “Beats the baseline” against a weak baseline is uninformative.</li>
+<li><strong>Error analysis.</strong> Have you looked at 50+ wrong predictions? Patterns in the errors tell you what’s actually missing. Percentages alone don’t.</li>
+<li><strong>Degraded-input ablation.</strong> Can you achieve a similar score with inputs that should make the task impossible (strip the premise in NLI, shuffle question tokens, provide only the first 10 words)? If yes, the benchmark is measuring an artifact. The classic NLI result (Gururangan et al., 2018, NAACL arXiv:1803.02324) found that hypothesis-only models could achieve 67% on SNLI by exploiting annotator artefacts.</li>
+<li><strong>Confidence intervals.</strong> Report bootstrapped CIs on the eval set, and ideally across multiple seeds for the model.</li>
+</ol>
+<p>This is Goodhart’s law applied to NLP: “when a measure becomes a target, it ceases to be a good measure.” The entire history of NLP benchmarks is Goodhart playing out at timescales of 1-3 years.</p>
+</section>
+<section id="honest-caveats" class="level2">
+<h2 class="anchored" data-anchor-id="honest-caveats">Honest caveats</h2>
+<ul>
+<li>The checklist above is a counsel of perfection. In practice, most published papers satisfy maybe three of the six points. The expected calibration of any given reported number is “optimistic by some amount,” and the correction is hard to quantify in advance.</li>
+<li>LM-as-judge has stabilised as the pragmatic default but is methodologically precarious. Its correlations with humans are strong on average and weaker in specific cases (factuality on domain-specific content, style preferences that diverge from the judge’s own, non-English outputs where the judge is weaker).</li>
+<li>Human evaluation is the gold standard in theory and in careful practice. In sloppy practice it’s a crowd-sourced noise generator. Pay attention to the recruitment, training, and reliability metrics of any human eval before trusting the numbers.</li>
+<li>The “benchmarks saturate in two years” pattern applies to the benchmarks of 2018-2024. Whether modern agentic and long-context benchmarks will have the same shelf life is still being observed.</li>
+<li>COMET, BERTScore, BLEURT, and other learned metrics inherit biases from their training data and their underlying encoders. Treating them as objective is a category error; they’re better than lexical metrics, not neutral.</li>
+</ul>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><strong>Papineni, K., Roukos, S., Ward, T., &amp; Zhu, W.-J.</strong> (2002). “BLEU: a Method for Automatic Evaluation of Machine Translation.” <em>ACL</em>. [canonical]</li>
+<li><strong>Lin, C.-Y.</strong> (2004). “ROUGE: A Package for Automatic Evaluation of Summaries.” <em>ACL Workshop on Text Summarization Branches Out</em>. [canonical]</li>
+<li><strong>Popović, M.</strong> (2015). “chrF: character n-gram F-score for automatic MT evaluation.” <em>WMT</em>. [canonical]</li>
+<li><strong>Zhang, T., Kishore, V., Wu, F., Weinberger, K. Q., &amp; Artzi, Y.</strong> (2020). “BERTScore: Evaluating Text Generation with BERT.” <em>ICLR</em>. arXiv:1904.09675. [canonical]</li>
+<li><strong>Sellam, T., Das, D., &amp; Parikh, A.</strong> (2020). “BLEURT: Learning Robust Metrics for Text Generation.” <em>ACL</em>. arXiv:2004.04696. [canonical]</li>
+<li><strong>Rei, R., Stewart, C., Farinha, A. C., &amp; Lavie, A.</strong> (2020). “COMET: A Neural Framework for MT Evaluation.” <em>EMNLP</em>. arXiv:2009.09025. [canonical]</li>
+<li><strong>Scialom, T., Dray, P.-A., Lamprier, S., et al.</strong> (2021). “QuestEval: Summarization Asks for Fact-based Evaluation.” <em>EMNLP</em>. arXiv:2103.12693. [frontier]</li>
+<li><strong>Maynez, J., Narayan, S., Bohnet, B., &amp; McDonald, R.</strong> (2020). “On Faithfulness and Factuality in Abstractive Summarization.” <em>ACL</em>. arXiv:2005.00661. [canonical]</li>
+<li><strong>Guo, C., Pleiss, G., Sun, Y., &amp; Weinberger, K. Q.</strong> (2017). “On Calibration of Modern Neural Networks.” <em>ICML</em>. arXiv:1706.04599. [canonical]</li>
+<li><strong>Wang, A., Singh, A., Michael, J., Hill, F., Levy, O., &amp; Bowman, S. R.</strong> (2019). “GLUE: A Multi-Task Benchmark and Analysis Platform for Natural Language Understanding.” <em>ICLR</em>. arXiv:1804.07461. [canonical]</li>
+<li><strong>Wang, A., Pruksachatkun, Y., Nangia, N., et al.</strong> (2019). “SuperGLUE: A Stickier Benchmark for General-Purpose Language Understanding Systems.” <em>NeurIPS</em>. arXiv:1905.00537. [canonical]</li>
+<li><strong>Hendrycks, D., Burns, C., Basart, S., et al.</strong> (2021). “Measuring Massive Multitask Language Understanding.” <em>ICLR</em> (MMLU). arXiv:2009.03300. [canonical]</li>
+<li><strong>Liang, P., Bommasani, R., Lee, T., et al.</strong> (2022). “Holistic Evaluation of Language Models.” <em>TMLR</em> (HELM). arXiv:2211.09110. [canonical]</li>
+<li><strong>Srivastava, A., Rastogi, A., Rao, A., et al.</strong> (2023). “Beyond the Imitation Game: Quantifying and extrapolating the capabilities of language models.” <em>TMLR</em> (BIG-bench). arXiv:2206.04615. [canonical]</li>
+<li><strong>Chen, M., Tworek, J., Jun, H., et al.</strong> (2021). “Evaluating Large Language Models Trained on Code.” arXiv:2107.03374 (HumanEval). [canonical]</li>
+<li><strong>Jimenez, C. E., Yang, J., Wettig, A., et al.</strong> (2024). “SWE-bench: Can Language Models Resolve Real-World GitHub Issues?” <em>ICLR</em>. arXiv:2310.06770. [frontier]</li>
+<li><strong>Cobbe, K., Kosaraju, V., Bavarian, M., et al.</strong> (2021). “Training Verifiers to Solve Math Word Problems.” arXiv:2110.14168 (GSM8K). [canonical]</li>
+<li><strong>Hendrycks, D., Burns, C., Kadavath, S., et al.</strong> (2021). “Measuring Mathematical Problem Solving With the MATH Dataset.” <em>NeurIPS</em>. arXiv:2103.03874. [canonical]</li>
+<li><strong>Rein, D., Hou, B. L., Stickland, A. C., et al.</strong> (2024). “GPQA: A Graduate-Level Google-Proof Q&amp;A Benchmark.” <em>COLM</em>. arXiv:2311.12022. [frontier]</li>
+<li><strong>Lin, S., Hilton, J., &amp; Evans, O.</strong> (2022). “TruthfulQA: Measuring How Models Mimic Human Falsehoods.” <em>ACL</em>. arXiv:2109.07958. [canonical]</li>
+<li><strong>Zheng, L., Chiang, W.-L., Sheng, Y., et al.</strong> (2023). “Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena.” <em>NeurIPS</em>. arXiv:2306.05685. [canonical]</li>
+<li><strong>Chiang, W.-L., Zheng, L., Sheng, Y., et al.</strong> (2024). “Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference.” <em>ICML</em>. arXiv:2403.04132. [frontier]</li>
+<li><strong>Oren, Y., Meister, N., Chatterji, N., et al.</strong> (2024). “Proving Test Set Contamination in Black Box Language Models.” <em>ICLR</em>. arXiv:2310.17623. [frontier]</li>
+<li><strong>Gururangan, S., Swayamdipta, S., Levy, O., et al.</strong> (2018). “Annotation Artifacts in Natural Language Inference Data.” <em>NAACL</em>. arXiv:1803.02324. [canonical]</li>
+</ul>
+</section>
+<section id="next" class="level2">
+<h2 class="anchored" data-anchor-id="next">Next</h2>
+<p>Return to the <a href="../index.html">course home</a>, or try <a href="../labs/01-first-pipeline.html">Lab 1 · First Hugging Face pipeline</a> to run the metrics discussed above on a real dataset.</p>
 
 
 <!-- -->
@@ -1234,76 +1452,283 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "5 · Evaluation and pitfalls"</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Why reported numbers are optimistic, and how to measure what you actually care about"</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">### Status</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>Draft outline — expanding with case studies.</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">## Benchmark gaming is the default</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>A result on GLUE / SuperGLUE / MMLU is useful as a signal but not as a ground truth. Four reasons the numbers you read are optimistic:</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="fu">### 1. Benchmark leakage</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>Many popular benchmarks are on GitHub and the open web. They end up in pretraining corpora without the model developers realising. A model scoring 95% on a benchmark it has memorised is uninformative.</span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>Mitigation: use held-out contemporary benchmarks (post-training-cutoff), or your own private evaluation set.</span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="fu">### 2. Prompt sensitivity</span></span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>Reported LLM numbers often come from one prompt. Try 5 semantically equivalent prompts and the standard deviation can be 10-30 percentage points. The single number has no confidence interval attached.</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>Mitigation: report mean + std across prompt variants, or use multi-prompt averaging in the evaluation.</span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="fu">### 3. Selection bias in the writeup</span></span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>Authors tune on the held-out set (even "accidentally" via re-training with different seeds and picking the best). The reported number is the best of many attempts, not an unbiased estimate.</span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>Mitigation: a *final* test set used only once, after everything is frozen.</span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="fu">### 4. Dataset artefacts</span></span>
-<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>Classical example: SNLI (Stanford Natural Language Inference). Models could achieve 67% accuracy using only the *hypothesis*, ignoring the premise — because hypothesis length and lexical cues correlated with the label. The benchmark didn't measure what it claimed to measure.</span>
-<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>Mitigation: ablation studies on inputs. If your model can score well on a degraded input, something is wrong.</span>
-<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a><span class="fu">## Metrics that actually measure what you care about</span></span>
-<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Task <span class="pp">|</span> Default metric <span class="pp">|</span> Pitfall <span class="pp">|</span></span>
-<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
-<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Classification <span class="pp">|</span> F1 (not accuracy) on imbalanced data <span class="pp">|</span> ROC-AUC can be deceptive <span class="pp">|</span></span>
-<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Translation <span class="pp">|</span> BLEU, chrF, COMET (COMET best) <span class="pp">|</span> BLEU penalises valid paraphrases <span class="pp">|</span></span>
-<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Summarisation <span class="pp">|</span> ROUGE + human eval <span class="pp">|</span> ROUGE rewards lexical overlap, not quality <span class="pp">|</span></span>
-<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Open generation <span class="pp">|</span> Human eval, model-as-judge (carefully) <span class="pp">|</span> No automatic metric is trustworthy <span class="pp">|</span></span>
-<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> QA <span class="pp">|</span> Exact match + F1 on span <span class="pp">|</span> EM is brittle to minor paraphrase <span class="pp">|</span></span>
-<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Embedding quality <span class="pp">|</span> MTEB score + domain-specific retrieval <span class="pp">|</span> General benchmarks hide domain gaps <span class="pp">|</span></span>
-<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a><span class="fu">## LLM-as-judge</span></span>
-<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>For open generation, the state-of-the-art automatic metric in 2026 is "ask another LLM to judge". Works surprisingly well but requires discipline:</span>
-<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Specify the rubric** (helpfulness, honesty, harmlessness, correctness).</span>
-<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Blind the judge** to which system is which.</span>
-<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Report inter-judge agreement** (correlate with human raters on a subset).</span>
-<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Beware of biases**: LLM judges favour longer, more-formal responses and their own outputs.</span>
-<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a><span class="fu">## The checklist for honest evaluation</span></span>
-<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>A test set the model has never seen (not during training, not during prompt tuning).</span>
-<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Multiple prompt variants with their std reported.</span>
-<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>The right metric for the task — F1 not accuracy for imbalance, COMET not BLEU for translation.</span>
-<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>A degraded-input baseline (strip the premise, scramble words) to catch artefacts.</span>
-<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>Error analysis on at least 50 wrong predictions. Patterns, not just percentages.</span>
-<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>A confidence interval or bootstrap.</span>
-<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a><span class="fu">## Return</span></span>
-<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a>To <span class="co">[</span><span class="ot">course home</span><span class="co">](../index.qmd)</span> · or try <span class="co">[</span><span class="ot">Lab 1 · First Hugging Face pipeline</span><span class="co">](../labs/01-first-pipeline.qmd)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "5 · Evaluation and pitfalls"</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Task metrics, benchmark hygiene, LM-as-judge — and why the reported numbers are optimistic"</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "A working NLP evaluation toolkit: BLEU/ROUGE/BERTScore/COMET and what each misses, the GLUE → MMLU → arena pipeline and its leakage problems, LM-as-judge with its biases, and a checklist for honest evaluation."</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What you'll get from this lecture</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>By the end of this page you'll be able to:</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Pick the right automatic metric for your task (classification, translation, summarisation, open generation, QA, LM) and name its specific failure mode.</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Distinguish lexical-overlap metrics (BLEU, ROUGE, F1 over spans) from learned metrics (BERTScore, COMET, BLEURT), and know when the extra cost of a learned metric pays off.</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Audit a benchmark for contamination, saturation, construct validity, and format dependence before you report a number on it.</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Use LM-as-judge responsibly: name its three known biases, blind the judge, calibrate against humans, and report inter-rater agreement.</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Apply a six-point checklist to any evaluation claim — your own or someone else's — before believing it.</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>The grounding thesis: evaluation is where NLP pretends to be a science, and the pretence is leaky. Most published numbers are upper bounds under favourable conditions, not estimates of real-world performance. This lecture is a tour of why, and what to do about it.</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="fu">## Metrics by task, with what they miss</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="fu">### Classification</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>Accuracy, precision, recall, $F_1$. The question is whether your classes are balanced.</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Balanced classes.** Accuracy is fine as a summary; a confusion matrix tells you more.</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Imbalanced classes.** Accuracy of the majority-class predictor is $p_{\max}$; a model scoring 95% on a 95/5 split has learned nothing. Use per-class $F_1$ and the macro-$F_1$ average.</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Ranking rather than labelling.** ROC-AUC, PR-AUC. ROC-AUC is misleading on heavy imbalance because the ROC curve lives mostly in the top-left and most of the area reflects uninteresting operating points; PR-AUC (equivalently, average precision) is the better summary for rare positives.</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Calibration.** A model's probabilities should match empirical frequencies. Measure with the Brier score or expected calibration error (ECE). Modern deep models — including LLM classifiers — are frequently miscalibrated and overconfident (Guo et al., 2017, ICML arXiv:1706.04599).</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="fu">### Machine translation</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>The field's historical workhorse is BLEU (Papineni, Roukos, Ward &amp; Zhu, 2002, ACL). BLEU is a modified $n$-gram precision between candidate and reference, with a brevity penalty:</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>\mathrm{BLEU} = \mathrm{BP} \cdot \exp<span class="sc">\!</span>\left( \sum_{n=1}^{N} w_n \log p_n \right),</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>with $p_n$ the clipped $n$-gram precision at order $n$, $w_n = 1/N$, and $\mathrm{BP} = \min(1, \exp(1 - r/c))$ for reference length $r$ and candidate length $c$. BLEU became the field standard through a mix of simplicity, early correlation with human judgement, and path dependence.</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>What BLEU misses, concretely:</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Paraphrase.** "The cat sat on the mat" vs "On the mat sat the cat" — identical meaning, low BLEU.</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Synonymy.** "The automobile is fast" vs "The car is fast" — single-word substitution tanks BLEU.</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Morphology.** For agglutinative or morphologically rich languages, $n$-gram overlap on surface forms penalises valid inflections.</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Length gaming.** The brevity penalty handles one end; over-length candidates are not penalised comparably.</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Single-reference bias.** BLEU scores depend heavily on how many references you provide and their diversity.</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>Modern choices:</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**chrF++** (Popović, 2015, WMT). Character-$n$-gram $F$-score with word-level bigrams mixed in. More robust to morphology than BLEU, especially for non-English targets. Default alongside BLEU in current WMT evaluations.</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**COMET** (Rei, Stewart, Farinha &amp; Lavie, 2020, EMNLP arXiv:2009.09025). Trained metric: encode source, reference, and candidate with a multilingual encoder (XLM-R), regress to human quality ratings. Correlates with human judgement much better than BLEU on WMT shared tasks. Successive versions (COMET-22, XCOMET) extend the training data and the error-span localisation.</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**BLEURT** (Sellam, Das &amp; Parikh, 2020, ACL arXiv:2004.04696). Trained metric from Google: BERT fine-tuned on synthetic + human-rated pairs. Similar philosophy to COMET, with a different training recipe.</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>Use COMET as your primary MT metric in 2026. Report BLEU and chrF++ alongside for comparability with older papers.</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a><span class="fu">### Summarisation</span></span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>ROUGE (Lin, 2004, ACL workshop): $n$-gram recall between candidate summary and reference summary.</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>\mathrm{ROUGE\text{-}N} = \frac{\sum_{s \in \text{ref}} \sum_{\text{gram}_n \in s} \mathrm{count_{match}}(\text{gram}_n)}{\sum_{s \in \text{ref}} \sum_{\text{gram}_n \in s} \mathrm{count}(\text{gram}_n)}.</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>ROUGE-1 (unigrams), ROUGE-2 (bigrams), ROUGE-L (longest common subsequence) are the standard trio.</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>ROUGE rewards lexical overlap with the reference, which is a weak proxy for summary quality. Three specific failure modes.</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Extractive vs abstractive gap.** A model that copies spans from the article verbatim scores well on ROUGE; an abstractive model that paraphrases may score lower while being more useful.</span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Factuality is invisible to ROUGE.** Modern LLM summarisers can hallucinate confidently and still score well on ROUGE because the hallucinated sentences share vocabulary with the input.</span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Reference quality.** ROUGE is bounded by reference quality. If the reference summaries are themselves poor (a known issue in XSUM; Maynez et al., 2020, ACL arXiv:2005.00661), ROUGE is gaming a flawed target.</span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>Modern alternatives:</span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**BERTScore** (Zhang, Kishore, Wu, Weinberger &amp; Artzi, 2020, ICLR arXiv:1904.09675). Cosine similarity between contextual BERT embeddings of candidate and reference tokens, aggregated via maximum alignment. Captures paraphrase better than ROUGE.</span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**QuestEval** (Scialom et al., 2021, EMNLP arXiv:2103.12693). Asks whether questions answerable from the source are also answerable from the summary, and vice versa. Correlates with factual consistency.</span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**FactCC / SummaC** and the factual-consistency metric family — explicitly targets hallucination.</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a><span class="fu">### Extractive QA (SQuAD-style)</span></span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>Exact match (EM) and token $F_1$ against reference spans.</span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>F_1 = \frac{2 \cdot \mathrm{prec} \cdot \mathrm{rec}}{\mathrm{prec} + \mathrm{rec}},</span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>with precision and recall over the multiset of tokens in the predicted vs reference answer. EM is brittle to spacing, punctuation, articles. $F_1$ handles those. Neither captures meaning: "Barack Hussein Obama II" vs "Obama" gets a partial $F_1$ despite being essentially correct.</span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a><span class="fu">### Language modelling</span></span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>Perplexity:</span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>\mathrm{PPL}(D) = \exp<span class="sc">\!</span>\left( -\frac{1}{N} \sum_{i=1}^{N} \log p_\theta(x_i \mid x_{&lt;i}) \right).</span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>Perplexity is well-defined, differentiable, and directly measures the quantity a language model is trained to minimise. Three caveats.</span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Perplexity is tokeniser-dependent.** You cannot compare perplexities across models with different tokenisers. Normalise to bits-per-byte or bits-per-character for cross-tokeniser comparisons.</span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Lower perplexity does not strictly imply better downstream performance.** It correlates well across moderate differences within a model family (Hoffmann et al., 2022, NeurIPS arXiv:2203.15556) but breaks down across families and architectures.</span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Perplexity on a specific held-out set.** The data distribution matters. Perplexity on WikiText-103 does not predict perplexity on medical notes.</span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a><span class="fu">### Open-ended generation</span></span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>No automatic metric is trustworthy. Lexical-overlap metrics measure imitation; learned metrics like BERTScore measure surface similarity but miss factuality and coherence. The field's working answer is LM-as-judge, discussed below, with human evaluation as the ultimate but expensive arbiter.</span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a><span class="fu">## The benchmark landscape</span></span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a><span class="fu">### GLUE and SuperGLUE</span></span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>GLUE (Wang et al., 2018, ICLR 2019 arXiv:1804.07461) was a composite benchmark of nine English-language understanding tasks: sentence-pair classification, single-sentence tasks, and QA-style datasets. It drove a cycle where new pretrained models reported GLUE scores for comparability. By 2019 the top models exceeded human performance on GLUE, and SuperGLUE (Wang et al., 2019, NeurIPS arXiv:1905.00537) was constructed as a harder successor. SuperGLUE in turn was saturated within two years.</span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>Takeaway: a static benchmark saturates on a timescale shorter than the development cycle of the models benchmarked on it. The "remaining headroom" on GLUE / SuperGLUE / common LM benchmarks is uninformative about real-world capability gaps.</span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a><span class="fu">### MMLU</span></span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>Massive Multitask Language Understanding (Hendrycks et al., 2021, ICLR arXiv:2009.03300). 57 multiple-choice subjects from elementary math to professional law, drawn from online exams and textbooks. MMLU became the default LLM capability benchmark post-GPT-3.</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>Four specific problems with MMLU scores as reported today.</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Contamination.** MMLU questions are on the open web; they have leaked into pretraining corpora for essentially every modern LLM. Reported MMLU numbers are mixtures of ability and memorisation. Several papers (Elangovan et al., 2021; Oren et al., 2024, arXiv:2310.17623 "Proving Test Set Contamination") document this empirically.</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Multiple-choice format sensitivity.** Chat-style LLMs are tuned to produce text, not pick answer letters. Different scoring protocols (likelihood over choices, letter extraction from generation, MT-Bench-style free-form answer + rubric) give different numbers on the same model.</span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Narrow format.** Multiple-choice over short-context factual recall misses reasoning, generation quality, instruction-following, long-context use, agentic behaviour, tool use.</span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**Variance.** MMLU scores are often reported to two decimal places when the actual noise across prompts and seeds is $\pm 1\text{-}2$ percentage points.</span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a><span class="fu">### HELM and BIG-bench</span></span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>HELM (Liang et al., 2022, TMLR arXiv:2211.09110) and BIG-bench (Srivastava et al., 2023, TMLR arXiv:2206.04615) were explicit reactions to the saturation and narrowness of GLUE / MMLU. HELM standardises 42 scenarios across accuracy, calibration, robustness, fairness, bias, toxicity, and efficiency. BIG-bench collected 200+ tasks from the community.</span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>Both are too broad to be the headline number of a model release. They're useful as diagnostic batteries — "how does this model do across the capability map?" — but they don't substitute for a focused evaluation of your use case.</span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a><span class="fu">### Capability-specific benchmarks</span></span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>As the generic benchmarks saturated, the field moved to targeted ones:</span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Code.** HumanEval (Chen et al., 2021, arXiv:2107.03374) — 164 Python problems with unit tests. MBPP (Austin et al., 2021, arXiv:2108.07732). Both heavily memorised by now; SWE-bench (Jimenez et al., 2024, ICLR arXiv:2310.06770) extends to repository-level issue fixing and is harder to contaminate because it requires editing real repos.</span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Math.** GSM8K (Cobbe et al., 2021, arXiv:2110.14168) for grade-school word problems; MATH (Hendrycks et al., 2021, NeurIPS arXiv:2103.03874) for competition-level problems. AIME problems are used by frontier labs as a harder tier.</span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Graduate science.** GPQA (Rein et al., 2024, COLM arXiv:2311.12022) — multiple-choice physics/chemistry/biology questions written by domain PhDs, designed to be "Google-proof."</span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Factuality.** TruthfulQA (Lin, Hilton &amp; Evans, 2022, ACL arXiv:2109.07958) — questions designed to elicit common misconceptions.</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Long context.** RULER (Hsieh et al., 2024, arXiv:2404.06654), Needle-in-a-Haystack, LongBench. All moving targets.</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Agentic.** WebArena, GAIA, SWE-bench, τ-bench. These are still the frontier; their stability and construct validity are open questions.</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>The recurring pattern: a benchmark is sharp at first, saturates within a year or two, gets replaced by a harder successor. Any claim conditioned on "state of the art on benchmark X" has a shelf life measured in months.</span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a><span class="fu">## LM-as-judge: scale with asterisks</span></span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a>Zheng et al. (2023, NeurIPS arXiv:2306.05685) — "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena" — made LM-as-judge a field-standard tool. The setup: given a prompt and two candidate responses, ask a strong LM (GPT-4 or similar) which it prefers, under a rubric. Aggregate across many prompts to get a quality score or a win-rate.</span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>Why it works. Human evaluation is expensive, slow, and inconsistent. LM judges are cheap, fast, and reproducible (temperature 0, fixed prompt). On MT-Bench, GPT-4-as-judge agrees with human judges at roughly human-human agreement rates on single-turn prompts.</span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>Three documented biases, from the MT-Bench paper and follow-ups.</span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Verbosity bias.** Judges prefer longer responses even when the shorter one is more accurate. The bias is consistent across judge models and robust to rubric wording.</span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Position bias.** The response shown first (or second, depending on model) is more likely to be chosen. The MT-Bench recipe is to run each pairwise comparison in both orders and treat disagreement as a tie.</span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Self-preference / own-model bias.** A judge of family $F$ tends to prefer outputs from model family $F$. When you use GPT-4 to evaluate a GPT-4 derivative, you are measuring agreement with GPT-4's style as much as objective quality.</span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>A fourth, less-cited but important: **circular validation**. When the model being evaluated was RLHF-trained against a reward model that in turn correlates with GPT-4 judgments (because the preference data was annotated or filtered by GPT-4), LM-as-judge measures "did RLHF succeed at matching GPT-4" rather than "is the model good."</span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a><span class="fu">### Chatbot Arena</span></span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>Chiang et al. (2024, ICML arXiv:2403.04132). Humans in the wild submit prompts, see two anonymous model responses, pick a preferred one. Elo ratings are computed from the pairwise outcomes.</span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>Strengths: real human preferences, diverse prompts, continuously updated. Weaknesses: prompts skew toward conversational and benchmark-adjacent (the user population is self-selecting); hard to replicate specific numbers because the data stream changes; vulnerable to prompt-gaming by model developers who know their models' strengths. Still the best single public signal of real-world chat quality as of writing.</span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a><span class="fu">### Discipline for LM-as-judge in your own evals</span></span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Blind the judge** to which model produced which output.</span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Run each pairwise comparison in both orders**, average, flag the inconsistency rate.</span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Specify the rubric** — "helpfulness, factual accuracy, and conciseness, in that order" beats "which is better." The judge will follow explicit criteria more reliably than it will infer them.</span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Calibrate against human raters** on a subset (100-500 examples). Report Cohen's $\kappa$ or Krippendorff's $\alpha$ between the LM judge and your human raters. If $\kappa &lt; 0.4$, the LM judge is not substitutable for humans on your task.</span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Don't use a judge from the family you are evaluating.** Prefer cross-family judges (e.g., evaluate a Llama fine-tune with GPT-4 and Claude, not with another Llama).</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a><span class="co"># Treating this as: minimal pairwise LM-judge template.</span></span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a><span class="co"># Calls to the judge API are stubbed; swap in your provider.</span></span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> typing <span class="im">import</span> Literal</span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>Verdict <span class="op">=</span> Literal[<span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"tie"</span>]</span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>JUDGE_PROMPT <span class="op">=</span> <span class="st">"""You will see a user question and two candidate responses, labelled A and B.</span></span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a><span class="st">Pick the better response under this rubric, in order:</span></span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a><span class="st">1. Factual accuracy on any verifiable claim.</span></span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a><span class="st">2. Direct responsiveness to the user's question.</span></span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="st">3. Clarity and absence of unnecessary length.</span></span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a><span class="st">Answer with exactly one of: A, B, tie. Do not explain.</span></span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a><span class="st">Question:</span></span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a><span class="sc">{question}</span></span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a><span class="st">Response A:</span></span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a><span class="sc">{resp_a}</span></span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a><span class="st">Response B:</span></span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a><span class="sc">{resp_b}</span></span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a><span class="st">"""</span></span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> judge_once(question: <span class="bu">str</span>, resp_a: <span class="bu">str</span>, resp_b: <span class="bu">str</span>, call_llm) <span class="op">-&gt;</span> Verdict:</span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> call_llm(JUDGE_PROMPT.<span class="bu">format</span>(question<span class="op">=</span>question, resp_a<span class="op">=</span>resp_a, resp_b<span class="op">=</span>resp_b))</span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> out.strip().upper()</span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> out.startswith(<span class="st">"A"</span>):</span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">"A"</span></span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> out.startswith(<span class="st">"B"</span>):</span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">"B"</span></span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">"tie"</span></span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pairwise_two_orders(question: <span class="bu">str</span>, resp_x: <span class="bu">str</span>, resp_y: <span class="bu">str</span>, call_llm) <span class="op">-&gt;</span> Verdict:</span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Call the judge in both orders; return the consensus, tie on disagreement."""</span></span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>    first  <span class="op">=</span> judge_once(question, resp_x, resp_y, call_llm)      <span class="co"># X as A, Y as B</span></span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a>    second <span class="op">=</span> judge_once(question, resp_y, resp_x, call_llm)      <span class="co"># swap</span></span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Translate `second` back into X-vs-Y space.</span></span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a>    second_in_xy: Verdict <span class="op">=</span> <span class="st">"tie"</span></span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> second <span class="op">==</span> <span class="st">"A"</span>:</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a>        second_in_xy <span class="op">=</span> <span class="st">"B"</span>                                       <span class="co"># the swapped A was Y</span></span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> second <span class="op">==</span> <span class="st">"B"</span>:</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a>        second_in_xy <span class="op">=</span> <span class="st">"A"</span>                                       <span class="co"># the swapped B was X</span></span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> first <span class="op">==</span> second_in_xy:</span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> first</span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">"tie"</span>                                                 <span class="co"># position-sensitive → tie</span></span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a>Report the fraction of pairs where <span class="in">`first != second_in_xy`</span> as the position-sensitivity rate. On MT-Bench with GPT-4 this is typically 10-20%; treating those pairs as ties is the standard conservative choice.</span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a><span class="fu">## Human evaluation, when you need it</span></span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a>Three modes.</span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Absolute rating.** Raters score responses on a Likert scale (1-5, 1-7). Simple but susceptible to rater drift, centre bias, and anchoring. Compute inter-rater reliability with Krippendorff's $\alpha$ or ICC(2,k). $\alpha &gt; 0.67$ is the usual threshold for "usable."</span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Pairwise preference.** Raters pick between two responses. Easier for raters, more statistically efficient per label, directly feeds Elo / Bradley-Terry.</span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Elo rating.** Treat pairwise preferences as game outcomes; compute an Elo rating per model. Non-transitive effects are a known issue in LLM Elo (A beats B, B beats C, C beats A at above-chance rates on different prompt distributions).</span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a>Rater-reliability discipline: recruit annotators who match the deployment population, train them on a calibration set, run inter-rater checks on every round, report $\alpha$ alongside your headline numbers. Without this, "human eval" is theatre.</span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a><span class="fu">## Benchmark hygiene — a six-point checklist</span></span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a>Apply to any evaluation claim before believing it. This includes claims you are about to publish yourself.</span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Contamination check.** Is the eval set likely to be in the pretraining corpus? For web-sourced benchmarks (MMLU, HumanEval, SQuAD), assume yes unless proven otherwise. For post-training-cutoff evals or private sets, probably not.</span>
+<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Format independence.** Does the number change when you change the prompt wording, the answer-choice ordering, or the scoring protocol? Report mean and standard deviation across at least three prompt variants.</span>
+<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Baseline strength.** Is the baseline a current strong model with tuned hyperparameters, or a straw-man? "Beats the baseline" against a weak baseline is uninformative.</span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**Error analysis.** Have you looked at 50+ wrong predictions? Patterns in the errors tell you what's actually missing. Percentages alone don't.</span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Degraded-input ablation.** Can you achieve a similar score with inputs that should make the task impossible (strip the premise in NLI, shuffle question tokens, provide only the first 10 words)? If yes, the benchmark is measuring an artifact. The classic NLI result (Gururangan et al., 2018, NAACL arXiv:1803.02324) found that hypothesis-only models could achieve 67% on SNLI by exploiting annotator artefacts.</span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>**Confidence intervals.** Report bootstrapped CIs on the eval set, and ideally across multiple seeds for the model.</span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a>This is Goodhart's law applied to NLP: "when a measure becomes a target, it ceases to be a good measure." The entire history of NLP benchmarks is Goodhart playing out at timescales of 1-3 years.</span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a><span class="fu">## Honest caveats</span></span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The checklist above is a counsel of perfection. In practice, most published papers satisfy maybe three of the six points. The expected calibration of any given reported number is "optimistic by some amount," and the correction is hard to quantify in advance.</span>
+<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>LM-as-judge has stabilised as the pragmatic default but is methodologically precarious. Its correlations with humans are strong on average and weaker in specific cases (factuality on domain-specific content, style preferences that diverge from the judge's own, non-English outputs where the judge is weaker).</span>
+<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Human evaluation is the gold standard in theory and in careful practice. In sloppy practice it's a crowd-sourced noise generator. Pay attention to the recruitment, training, and reliability metrics of any human eval before trusting the numbers.</span>
+<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The "benchmarks saturate in two years" pattern applies to the benchmarks of 2018-2024. Whether modern agentic and long-context benchmarks will have the same shelf life is still being observed.</span>
+<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>COMET, BERTScore, BLEURT, and other learned metrics inherit biases from their training data and their underlying encoders. Treating them as objective is a category error; they're better than lexical metrics, not neutral.</span>
+<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a><span class="fu">## References</span></span>
+<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Papineni, K., Roukos, S., Ward, T., &amp; Zhu, W.-J.** (2002). "BLEU: a Method for Automatic Evaluation of Machine Translation." *ACL*. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Lin, C.-Y.** (2004). "ROUGE: A Package for Automatic Evaluation of Summaries." *ACL Workshop on Text Summarization Branches Out*. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Popović, M.** (2015). "chrF: character n-gram F-score for automatic MT evaluation." *WMT*. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Zhang, T., Kishore, V., Wu, F., Weinberger, K. Q., &amp; Artzi, Y.** (2020). "BERTScore: Evaluating Text Generation with BERT." *ICLR*. arXiv:1904.09675. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Sellam, T., Das, D., &amp; Parikh, A.** (2020). "BLEURT: Learning Robust Metrics for Text Generation." *ACL*. arXiv:2004.04696. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Rei, R., Stewart, C., Farinha, A. C., &amp; Lavie, A.** (2020). "COMET: A Neural Framework for MT Evaluation." *EMNLP*. arXiv:2009.09025. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Scialom, T., Dray, P.-A., Lamprier, S., et al.** (2021). "QuestEval: Summarization Asks for Fact-based Evaluation." *EMNLP*. arXiv:2103.12693. <span class="co">[</span><span class="ot">frontier</span><span class="co">]</span></span>
+<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Maynez, J., Narayan, S., Bohnet, B., &amp; McDonald, R.** (2020). "On Faithfulness and Factuality in Abstractive Summarization." *ACL*. arXiv:2005.00661. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Guo, C., Pleiss, G., Sun, Y., &amp; Weinberger, K. Q.** (2017). "On Calibration of Modern Neural Networks." *ICML*. arXiv:1706.04599. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wang, A., Singh, A., Michael, J., Hill, F., Levy, O., &amp; Bowman, S. R.** (2019). "GLUE: A Multi-Task Benchmark and Analysis Platform for Natural Language Understanding." *ICLR*. arXiv:1804.07461. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wang, A., Pruksachatkun, Y., Nangia, N., et al.** (2019). "SuperGLUE: A Stickier Benchmark for General-Purpose Language Understanding Systems." *NeurIPS*. arXiv:1905.00537. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Hendrycks, D., Burns, C., Basart, S., et al.** (2021). "Measuring Massive Multitask Language Understanding." *ICLR* (MMLU). arXiv:2009.03300. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Liang, P., Bommasani, R., Lee, T., et al.** (2022). "Holistic Evaluation of Language Models." *TMLR* (HELM). arXiv:2211.09110. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Srivastava, A., Rastogi, A., Rao, A., et al.** (2023). "Beyond the Imitation Game: Quantifying and extrapolating the capabilities of language models." *TMLR* (BIG-bench). arXiv:2206.04615. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Chen, M., Tworek, J., Jun, H., et al.** (2021). "Evaluating Large Language Models Trained on Code." arXiv:2107.03374 (HumanEval). <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Jimenez, C. E., Yang, J., Wettig, A., et al.** (2024). "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?" *ICLR*. arXiv:2310.06770. <span class="co">[</span><span class="ot">frontier</span><span class="co">]</span></span>
+<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Cobbe, K., Kosaraju, V., Bavarian, M., et al.** (2021). "Training Verifiers to Solve Math Word Problems." arXiv:2110.14168 (GSM8K). <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Hendrycks, D., Burns, C., Kadavath, S., et al.** (2021). "Measuring Mathematical Problem Solving With the MATH Dataset." *NeurIPS*. arXiv:2103.03874. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Rein, D., Hou, B. L., Stickland, A. C., et al.** (2024). "GPQA: A Graduate-Level Google-Proof Q&amp;A Benchmark." *COLM*. arXiv:2311.12022. <span class="co">[</span><span class="ot">frontier</span><span class="co">]</span></span>
+<span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Lin, S., Hilton, J., &amp; Evans, O.** (2022). "TruthfulQA: Measuring How Models Mimic Human Falsehoods." *ACL*. arXiv:2109.07958. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Zheng, L., Chiang, W.-L., Sheng, Y., et al.** (2023). "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena." *NeurIPS*. arXiv:2306.05685. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Chiang, W.-L., Zheng, L., Sheng, Y., et al.** (2024). "Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference." *ICML*. arXiv:2403.04132. <span class="co">[</span><span class="ot">frontier</span><span class="co">]</span></span>
+<span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Oren, Y., Meister, N., Chatterji, N., et al.** (2024). "Proving Test Set Contamination in Black Box Language Models." *ICLR*. arXiv:2310.17623. <span class="co">[</span><span class="ot">frontier</span><span class="co">]</span></span>
+<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Gururangan, S., Swayamdipta, S., Levy, O., et al.** (2018). "Annotation Artifacts in Natural Language Inference Data." *NAACL*. arXiv:1803.02324. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
+<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a>Return to the <span class="co">[</span><span class="ot">course home</span><span class="co">](../index.qmd)</span>, or try <span class="co">[</span><span class="ot">Lab 1 · First Hugging Face pipeline</span><span class="co">](../labs/01-first-pipeline.qmd)</span> to run the metrics discussed above on a real dataset.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">
