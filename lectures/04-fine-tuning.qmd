@@ -1,94 +1,282 @@
 ---
 title: "4 · Fine-tuning and adaptation"
-subtitle: "Full FT, LoRA/PEFT, prompt engineering — which to pick and when"
+subtitle: "Full FT, linear probing, PEFT (LoRA, QLoRA, adapters, prefix tuning), SFT, DPO"
+description: "A tour of the adaptation ladder from zero-shot prompting to full fine-tuning, with the math of LoRA, the memory accounting of QLoRA, and the DPO replacement for RLHF — runnable in Hugging Face PEFT + TRL."
 ---
 
-::: {.callout-warning}
-### Status
-Draft outline — expanding each section.
-:::
+## What you'll get from this lecture
 
-## The spectrum of adaptation
+By the end of this page you'll be able to:
 
-| Technique | Params updated | GPU memory | When to use |
-|---|---|---|---|
-| **Prompt engineering** | 0 | Inference only | <100 examples, quick validation |
-| **In-context learning** (few-shot) | 0 | Inference only | <10 labelled examples |
-| **LoRA / PEFT** | ~0.1-1% of base | Small | 100-10,000 examples, limited compute |
-| **Full fine-tuning** | 100% | Large | >10,000 examples, best accuracy, have the compute |
-| **Pretraining from scratch** | 100% | Massive | New language / domain, no pretrained option |
+- Place any adaptation strategy — prompting, linear probing, LoRA, QLoRA, full fine-tuning, SFT+DPO — on the (data, compute, quality) frontier and justify your pick.
+- State the LoRA update rule, count its trainable parameters, and explain why the rank-$r$ update captures what full fine-tuning finds at a fraction of the memory.
+- Explain how QLoRA fits a 65B-parameter base model in a single 48GB GPU: 4-bit NF4 quantisation, double quantisation, paged optimisers, and LoRA on top.
+- Outline the SFT → reward model → PPO pipeline of RLHF and the DPO reformulation that collapses it into a single supervised loss.
+- Spot the five common fine-tuning failure modes before they burn a run.
 
-Rule of thumb: start at the top of the ladder. Climb down only when the layer above hits a quality ceiling.
+The code in this lecture is runnable against current Hugging Face Transformers (≥4.40), PEFT (≥0.10), and TRL (≥0.8).
 
-## Prompt engineering (the free tier)
+## The ladder of adaptation
 
-Zero training; iterate on the prompt. Techniques that actually help:
+A fixed pretrained checkpoint is a function $f_\theta: \text{strings} \to \text{strings}$. "Adapting" means producing a related function $f_{\theta'}$ that does better on your task than $f_\theta$. The design space is parameterised by which coordinates of $\theta$ you allow to change.
 
-- **Clear instruction**: "Classify as positive, negative, or neutral. Return exactly one word."
-- **Few-shot examples**: show 3–5 input-output pairs in the prompt.
-- **Chain-of-thought**: ask for reasoning before the answer. Works on models >~7B parameters.
-- **Explicit output format**: JSON schema, delimiters, "answer within <answer> tags."
+| Technique | Parameters trained | Typical % of base | VRAM overhead vs inference | Data regime |
+|---|---|---|---|---|
+| Prompt engineering | 0 | 0% | 0 | <100 ex, any size |
+| In-context learning | 0 | 0% | 0 | <10 ex |
+| Linear probing | final head only | <0.01% | small | 1k-10k ex, frozen base |
+| Prefix / prompt tuning | soft prompt vectors | ~0.1% | small | 1k-10k ex |
+| Adapters (Houlsby) | bottleneck layers | ~1-5% | small | 1k-10k ex |
+| LoRA | low-rank $\Delta W$ | ~0.1-1% | small | 1k-100k ex |
+| QLoRA | LoRA + 4-bit base | ~0.1-1% | very small | 1k-100k ex, big model |
+| Full fine-tuning | all weights | 100% | 3-4x inference | 10k+ ex |
+| Continued pretraining | all weights | 100% | 3-4x inference | millions+ ex |
 
-Diminishing returns past ~500 tokens of prompt. If you're writing 2000-token prompts, consider fine-tuning instead.
+The practical decision rule is "start at the top of the ladder and descend only when the layer above has clearly hit a ceiling." Three reasons. Cost scales sharply as you descend. Each step down adds failure modes. And the quality gap between modern PEFT and full fine-tuning is small on most downstream tasks when PEFT is tuned carefully (Hu et al., 2021; Dettmers et al., 2023).
 
-## LoRA and the PEFT ecosystem
+## Full fine-tuning: what the memory actually goes to
 
-Low-Rank Adaptation: freeze the pretrained model; insert small trainable matrices $A \in \mathbb{R}^{r \times d}, B \in \mathbb{R}^{d \times r}$ (rank $r$ ≪ $d$) in attention layers. Train only $A, B$. Typical: $r = 8$ or $16$, giving ~0.1% of total params trainable.
+For a model with $P$ parameters in half precision (`fp16` or `bf16`), the forward pass costs $2P$ bytes for weights. Training with Adam adds:
+
+- Gradients: $2P$ bytes (same dtype as weights).
+- Optimiser state: $8P$ bytes for Adam in `fp32` — first moment $m_t$ and second moment $v_t$ at 4 bytes each.
+- Activations: depends on batch size, sequence length, and whether you're using activation checkpointing; typically $O(\text{batch} \cdot \text{seq} \cdot \text{layers} \cdot d)$.
+
+Total: roughly $16P$ bytes before activations, so a 7B-parameter model needs $\sim$112 GB of weight+grad+optimiser state before you've put a single example through. This is why a 7B model with a single H100 (80 GB) requires either activation checkpointing, ZeRO-2/3 offload, FSDP sharding across multiple GPUs, or 8-bit optimisers to fit.
+
+**Catastrophic forgetting.** The model that was pretrained on 15T tokens has useful general capability. Full fine-tuning on a 10k-example downstream dataset will overwrite parts of that capability — French ability, code, basic arithmetic, obscure factual knowledge. McCloskey & Cohen (1989) named this failure mode in connectionist models; it reappeared for pretrained transformers once we started fine-tuning them. Mitigations: mix in replay examples from the pretraining distribution, use lower learning rates ($1\!\times\!10^{-5}$ to $5\!\times\!10^{-5}$, two orders of magnitude lower than pretraining), limit the number of epochs, or avoid full FT entirely in favour of PEFT.
+
+## Linear probing: the ceiling-limited baseline
+
+Freeze the base model; train only a new head. For classification, this is a logistic regression on top of the pooled encoder output. For LLMs, this is almost never useful on its own — a frozen base has no path to adapt its internal representations.
+
+Linear probing *is* useful as a diagnostic: if linear probing already gets 95% on your task, the pretrained representation already contains what you need and a complex fine-tune is overkill. If linear probing gets 60% but LoRA gets 85%, the representations need to be shifted, and PEFT is doing real work (not just overfitting the head).
+
+## LoRA: the low-rank update
+
+Hu et al. (2021, arXiv:2106.09685), published at ICLR 2022. The hypothesis is that the *update* needed to adapt a pretrained model to a downstream task has low intrinsic rank, even if the full parameter space is high-dimensional. Formalised: replace a fine-tuned weight matrix $W + \Delta W$ with
+$$
+W + \Delta W \approx W + B A,
+$$
+where $W \in \mathbb{R}^{d \times d}$ is the frozen pretrained weight and $B \in \mathbb{R}^{d \times r}$, $A \in \mathbb{R}^{r \times d}$ are the trainable low-rank factors, with $r \ll d$. Initialise $A$ with Gaussian noise and $B$ with zeros, so $BA = 0$ at the start of training — the adapted model starts identical to the base.
+
+The forward pass is
+$$
+h = W x + \frac{\alpha}{r} B A x,
+$$
+with $\alpha$ a scalar hyperparameter controlling the magnitude of the update. The factor $\alpha / r$ decouples effective step size from rank: changing $r$ doesn't require retuning the learning rate.
+
+**Parameter count.** A LoRA adapter on $W \in \mathbb{R}^{d \times d}$ has $2 d r$ trainable parameters instead of $d^2$. For $d = 4096$ and $r = 8$: $2 \cdot 4096 \cdot 8 = 65{,}536$ trainable vs $16{,}777{,}216$ full — a factor of 256 reduction on that matrix. Across a 7B model, adapting attention Q/V projections with $r = 8$ gives roughly $0.1\%$ of the model trainable.
+
+**Memory.** Gradients and optimiser state are proportional to the number of *trainable* parameters, not total. The frozen base weights only need their forward value ($P$ bytes at fp16 or less under quantisation). For LoRA on a 7B base: optimiser + gradient state for 0.1% of params is $\sim$70 MB instead of $\sim$84 GB. This is the whole reason LoRA fits on a consumer GPU.
+
+**Which matrices to adapt.** The LoRA paper adapts attention $W_Q$ and $W_V$. Subsequent work (QLoRA; the PEFT library defaults) finds it often helps to adapt all four attention matrices $W_Q, W_K, W_V, W_O$, and sometimes the FFN as well. Adapting more matrices costs more trainable parameters and often improves quality on hard tasks; the optimum is task-dependent.
+
+**Merging.** At inference you can compute $W' = W + (\alpha/r) BA$ once and discard the LoRA factors, giving a standard-shaped model with zero inference overhead. Alternatively, keep the LoRA factors separate and switch adapters at serve time to multi-task a single base — the "composability" argument.
+
+## The PEFT zoo beyond LoRA
+
+LoRA dominates in practice, but it has close relatives.
+
+**Adapters** (Houlsby et al., 2019, ICML arXiv:1902.00751). Insert a small `down_project → nonlinearity → up_project` bottleneck after each transformer sub-layer, with a residual connection. The bottleneck is typically 64-128 dimensional. Adapters add inference latency; LoRA merges away. Adapters nevertheless came first and inspired the whole PEFT direction.
+
+**Prefix tuning** (Li & Liang, 2021, ACL arXiv:2101.00190). Prepend $k$ learned *key* and *value* vectors to every attention layer — effectively a per-layer soft prompt that extends the KV cache. Changes the attention but not the weights. Works best on generation tasks.
+
+**Prompt tuning** (Lester, Al-Rfou & Constant, 2021, EMNLP arXiv:2104.08691). The minimal version of prefix tuning: learn only an input-layer soft prompt (continuous embeddings prepended to the token embeddings). Fewer parameters than prefix tuning; quality gap vs LoRA is noticeable below ~10B parameters and narrows at scale.
+
+**IA$^3$** (Liu et al., 2022, NeurIPS arXiv:2205.05638). Rescale activations with learned per-feature vectors inside attention and FFN. Even fewer parameters than LoRA; competitive on classification, weaker on generation.
+
+LoRA won in practice because it (a) adapts the actual weight computation rather than a side path, (b) merges at inference with zero overhead, (c) is implemented, tested, and documented everywhere, and (d) composes cleanly with quantisation (QLoRA).
+
+## QLoRA: fitting a 65B model on a single GPU
+
+Dettmers, Pagnoni, Holtzman & Zettlemoyer (2023, NeurIPS arXiv:2305.14314). Three tricks stacked on top of LoRA.
+
+**4-bit NormalFloat (NF4).** Pretrained transformer weights are approximately normally distributed. NF4 is a 4-bit quantile-quantisation scheme fitted to a standard normal: 16 levels placed at the quantiles of $\mathcal{N}(0, 1)$. Each weight block is normalised by its absolute max, rescaled, and bucketed into one of 16 values. Decompressing a weight back to fp16 is a lookup + a multiply.
+
+**Double quantisation.** The per-block scaling constants themselves (one float32 per block of 64 weights) take 0.5 bits per weight — significant at 4-bit precision. Double quantisation quantises these constants into 8 bits and stores their scale factor at coarser granularity, saving another $\sim 0.37$ bits per weight.
+
+**Paged optimisers.** Spike in optimiser memory during long sequences can push you over the GPU limit; paged optimisers transparently page tensors to CPU under memory pressure using NVIDIA's unified memory, trading latency for capacity.
+
+**The combination.** A base model at 4 bits + LoRA adapters trained at bf16 fits a 65B-parameter model on a single 48 GB GPU, with downstream quality within noise of full 16-bit LoRA on a wide range of tasks (per the QLoRA paper's own evaluation). The forward pass dequantises weights on the fly; the backward pass updates only the LoRA factors in bf16.
+
+Caveat worth flagging: QLoRA's "matches full fine-tuning" claim is on the benchmarks the paper tested (MMLU, Vicuna evaluations), not a universal statement. On tasks with heavy tail distributions, long context, or extreme out-of-distribution shift, 4-bit base quality degradation can matter. Test on your task.
+
+## Instruction fine-tuning: making a base model follow instructions
+
+A base causal LM continues text. It does not, by default, follow the instructions in the text. To get instruction-following behaviour, fine-tune on `(instruction, response)` pairs with the standard next-token cross-entropy, masking the loss on the instruction tokens so only the response contributes to the gradient.
+
+The modern recipe lineage:
+
+- **FLAN / FLAN-T5** (Wei et al., 2022 and Chung et al., 2022, arXiv:2210.11416). Instruction-tune on hundreds of NLP tasks reformatted into natural-language instructions.
+- **InstructGPT** (Ouyang et al., 2022, NeurIPS arXiv:2203.02155). SFT on human demonstrations + RLHF. This is the direct precursor of ChatGPT.
+- **Alpaca** (Taori et al., 2023, Stanford technical report). SFT on 52k instructions generated by GPT-3.5 — the "self-instruct" distillation pattern. Non-commercial because of the data licensing.
+- **Llama-2-Chat** (Touvron et al., 2023, arXiv:2307.09288). SFT + rejection sampling + RLHF with two reward models (helpfulness and safety). The first fully open-weight production chat model.
+- **Zephyr / Tülu / open-ended instruction models**. Modern open recipes: SFT on carefully curated data, then DPO.
+
+A typical SFT loop with Hugging Face TRL (`SFTTrainer`):
 
 ```python
-from peft import LoraConfig, get_peft_model
+# Treating this as: minimal working example. Production needs eval, checkpointing, logging.
+from datasets import load_dataset
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+from peft import LoraConfig
+from trl import SFTTrainer, SFTConfig
+import torch
 
-lora_cfg = LoraConfig(
-    r=16, lora_alpha=32, lora_dropout=0.05,
-    target_modules=["q_proj", "v_proj"],   # which attention matrices to adapt
+model_id = "mistralai/Mistral-7B-v0.1"
+
+# 4-bit quantisation + LoRA = QLoRA.
+bnb_config = BitsAndBytesConfig(
+    load_in_4bit=True,
+    bnb_4bit_quant_type="nf4",
+    bnb_4bit_use_double_quant=True,
+    bnb_4bit_compute_dtype=torch.bfloat16,
+)
+tokenizer = AutoTokenizer.from_pretrained(model_id)
+tokenizer.pad_token = tokenizer.eos_token  # Mistral has no pad token by default
+
+model = AutoModelForCausalLM.from_pretrained(
+    model_id,
+    quantization_config=bnb_config,
+    device_map="auto",
+)
+
+peft_cfg = LoraConfig(
+    r=16,
+    lora_alpha=32,
+    lora_dropout=0.05,
+    bias="none",
     task_type="CAUSAL_LM",
+    target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
 )
-model = get_peft_model(base_model, lora_cfg)
-model.print_trainable_parameters()  # e.g. 0.3%
+
+# Dataset of {"prompt": ..., "completion": ...} pairs, or chat-formatted messages.
+ds = load_dataset("HuggingFaceH4/ultrachat_200k", split="train_sft[:5000]")
+
+sft_cfg = SFTConfig(
+    output_dir="./runs/mistral-qlora-sft",
+    per_device_train_batch_size=4,
+    gradient_accumulation_steps=4,
+    num_train_epochs=1,
+    learning_rate=2e-4,         # higher than full FT — LoRA is more forgiving
+    bf16=True,
+    logging_steps=20,
+    save_strategy="epoch",
+    max_length=2048,
+)
+
+trainer = SFTTrainer(
+    model=model,
+    args=sft_cfg,
+    train_dataset=ds,
+    peft_config=peft_cfg,
+    processing_class=tokenizer,
+)
+trainer.train()
+trainer.save_model()            # saves LoRA adapter weights (~100 MB)
 ```
 
-Benefits:
+Three practical notes. The learning rate for LoRA is 1-2 orders of magnitude higher than for full fine-tuning because the untrained $A, B$ factors start random and need large steps. `target_modules` controls which weight matrices get adapters; for Llama-style models the list above is a sensible default. `SFTTrainer` masks loss on the prompt automatically when given chat-formatted data.
 
-- **Memory**: fits on a single consumer GPU for 7B-parameter models.
-- **Portability**: adapter weights are ~10-100 MB; share them like fine-tunes.
-- **Composability**: load multiple adapters, switch between tasks at inference.
+## RLHF, briefly, and DPO, in full
 
-## Full fine-tuning
+### RLHF (Ouyang et al., 2022)
 
-Still the right choice when:
+The three-stage pipeline:
 
-- You have the compute (multi-GPU, A100/H100).
-- You have >10k labelled examples.
-- The target task is sufficiently different from pretraining that LoRA hits a ceiling.
-- You own the resulting weights (for commercial reasons).
+1. **SFT.** Fine-tune the base model on human-written demonstrations of desired behaviour.
+2. **Reward model.** Collect pairs $(x, y_w, y_l)$ where $y_w$ is the human-preferred response and $y_l$ the dispreferred. Train a reward model $r_\phi(x, y)$ — typically a copy of the base model with a scalar head — under the Bradley-Terry preference model:
+$$
+P(y_w \succ y_l \mid x) = \sigma(r_\phi(x, y_w) - r_\phi(x, y_l)).
+$$
+Loss is binary cross-entropy against the human preference label.
+3. **PPO.** Optimise the LM $\pi_\theta$ with proximal policy optimisation to maximise the KL-regularised expected reward
+$$
+\max_\theta \; \mathbb{E}_{x \sim D, \, y \sim \pi_\theta(\cdot | x)} \left[ r_\phi(x, y) - \beta \log \tfrac{\pi_\theta(y | x)}{\pi_{\text{ref}}(y | x)} \right],
+$$
+with $\pi_{\text{ref}}$ the SFT checkpoint. The KL term stops the policy from drifting to adversarial outputs that game the reward model.
 
-Use the standard `Trainer` API from `transformers`:
+PPO is expensive, unstable, hyperparameter-sensitive, and requires simultaneously holding the policy, the reference, the reward model, and (for Adam) two copies of optimiser state — four model-sized objects in memory. The pipeline is also brittle: reward hacking, mode collapse, instability across seeds.
+
+### DPO (Rafailov et al., 2023, NeurIPS arXiv:2305.18290)
+
+Direct Preference Optimisation reformulates RLHF as supervised learning. The key insight: the KL-regularised RL problem above has a closed-form optimal policy
+$$
+\pi^*(y | x) \propto \pi_{\text{ref}}(y | x) \exp(r(x, y) / \beta).
+$$
+Invert this to express $r$ in terms of $\pi^*$ and $\pi_{\text{ref}}$:
+$$
+r(x, y) = \beta \log \frac{\pi^*(y | x)}{\pi_{\text{ref}}(y | x)} + \beta \log Z(x).
+$$
+Plug into the Bradley-Terry preference likelihood; the $\log Z(x)$ cancels across $(y_w, y_l)$. Result: a supervised loss on preference pairs, no reward model trained, no RL:
+$$
+\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(x, y_w, y_l) \sim D} \left[ \log \sigma \!\left( \beta \log \frac{\pi_\theta(y_w | x)}{\pi_{\text{ref}}(y_w | x)} - \beta \log \frac{\pi_\theta(y_l | x)}{\pi_{\text{ref}}(y_l | x)} \right) \right].
+$$
+Train by gradient descent against this loss, with $\beta$ playing the role of the KL weight. Two model-sized objects in memory ($\pi_\theta$ and $\pi_{\text{ref}}$), no reward model, no PPO.
 
 ```python
-from transformers import TrainingArguments, Trainer
+from trl import DPOTrainer, DPOConfig
 
-args = TrainingArguments(
-    output_dir="./runs/run-01",
-    learning_rate=2e-5, per_device_train_batch_size=16,
-    num_train_epochs=3, weight_decay=0.01,
-    evaluation_strategy="epoch", save_strategy="epoch",
-    load_best_model_at_end=True, metric_for_best_model="f1",
-    fp16=True,
+dpo_cfg = DPOConfig(
+    output_dir="./runs/mistral-dpo",
+    per_device_train_batch_size=2,
+    gradient_accumulation_steps=8,
+    num_train_epochs=1,
+    learning_rate=5e-7,          # DPO uses *much* smaller LR than SFT
+    bf16=True,
+    beta=0.1,                    # the KL weight
+    max_length=2048,
 )
-trainer = Trainer(model=model, args=args, train_dataset=train_ds, eval_dataset=val_ds)
-trainer.train()
+
+# Dataset columns: "prompt", "chosen", "rejected".
+pref_ds = load_dataset("HuggingFaceH4/ultrafeedback_binarized", split="train_prefs[:5000]")
+
+dpo_trainer = DPOTrainer(
+    model=model,
+    ref_model=None,              # TRL creates a frozen copy when None
+    args=dpo_cfg,
+    train_dataset=pref_ds,
+    processing_class=tokenizer,
+)
+dpo_trainer.train()
 ```
 
-## Instruction tuning (specific to LLMs)
+DPO is now the default preference-learning method for open-weight models (Zephyr, Tülu 2, Llama-3-Instruct variants). It's not a strict replacement for PPO-RLHF in every regime — the PPO pipeline is still used at frontier labs, partly for online data collection, partly for reasons that haven't been fully published. Follow-ups like IPO (Azar et al., 2023), KTO (Ethayarajh et al., 2024), and ORPO (Hong et al., 2024, arXiv:2403.07691) address various sharp edges of DPO (overfitting to preferences, exploding log-ratios, need for a reference model).
 
-Fine-tune a base decoder-only model on (instruction, response) pairs. The result is a chat / instruction-following model (ChatGPT, Llama-2-Chat, Mistral-Instruct).
+## Five failure modes
 
-Modern recipes:
+1. **Learning rate too high on pretrained weights.** A pretraining LR ($\sim 10^{-4}$) applied to full fine-tuning destroys the pretrained representation in a few steps. Use $1\!\times\!10^{-5}$ to $5\!\times\!10^{-5}$ for full FT, $1\!\times\!10^{-4}$ to $3\!\times\!10^{-4}$ for LoRA, $5\!\times\!10^{-7}$ to $5\!\times\!10^{-6}$ for DPO.
+2. **Catastrophic forgetting.** Downstream task fine-tuning degrades general capability. Check with a held-out general eval (a slice of MMLU or similar) before and after.
+3. **Tokeniser mismatch.** If you tokenise your training data with tokeniser A but load the model with tokeniser B, every training example teaches the model garbage. Always use `AutoTokenizer.from_pretrained(model_id)` and the same ID for both.
+4. **Loss masking bug.** For instruction tuning, the loss must be computed only on response tokens, not on the instruction. If the loss is computed on the whole sequence, the model learns to reproduce the instruction verbatim, which is the opposite of helpful. `SFTTrainer` handles this when given properly formatted chat data; if you roll your own, double-check the labels tensor.
+5. **Over-fitting the preference data.** DPO can push $\log \pi_\theta / \pi_{\text{ref}}$ to arbitrarily large magnitude on the preferred responses, sometimes degrading the base model's generation quality. Monitor the log-ratios during training, use early stopping, and consider ORPO or IPO variants if the issue is severe.
 
-- **SFT**: supervised fine-tuning on demonstrations.
-- **DPO** (Direct Preference Optimisation): train on pairs of (preferred, dispreferred) responses. Replaces the older RLHF pipeline for most practical purposes.
-- **RLHF**: still used at frontier labs but complex (RL + reward model + base model).
+## Honest caveats
+
+- "LoRA matches full fine-tuning" is approximately true on standard benchmarks and the hyperparameter grid LoRA was tuned for. The full-FT comparison is sensitive to data scale, task difficulty, and how hard you tune the full-FT baseline. Papers comparing favorably to full FT often use a weak full-FT baseline.
+- QLoRA's quality claims are specific to the benchmarks evaluated in the paper. 4-bit base weights do incur some representation loss; whether that loss affects *your* task is empirical.
+- DPO is simpler than PPO-RLHF but not strictly better. The preference-data regime where each dominates is still being worked out; see Rafailov et al.'s follow-ups and the comparison by Ivison et al. (2024, arXiv:2406.09279).
+- The ladder presented above is a rule of thumb, not a theorem. In particular, for tasks where the pretrained model already has 95% of the capability but needs a stylistic nudge, prompting beats fine-tuning *at any size of training set* because fine-tuning risks regressions on non-target behaviours.
+- "Catastrophic forgetting" is a measured phenomenon but its severity depends on the dataset size, learning rate, and number of epochs. Light-touch fine-tuning on a few thousand examples with low LR often leaves general capability nearly intact.
+
+## References
+
+- **Hu, E. J., Shen, Y., Wallis, P., et al.** (2021). "LoRA: Low-Rank Adaptation of Large Language Models." *ICLR 2022*. arXiv:2106.09685. [canonical]
+- **Dettmers, T., Pagnoni, A., Holtzman, A., & Zettlemoyer, L.** (2023). "QLoRA: Efficient Finetuning of Quantized LLMs." *NeurIPS*. arXiv:2305.14314. [canonical]
+- **Houlsby, N., Giurgiu, A., Jastrzebski, S., et al.** (2019). "Parameter-Efficient Transfer Learning for NLP." *ICML*. arXiv:1902.00751. [canonical, adapter origin]
+- **Li, X. L. & Liang, P.** (2021). "Prefix-Tuning: Optimizing Continuous Prompts for Generation." *ACL*. arXiv:2101.00190. [canonical]
+- **Lester, B., Al-Rfou, R., & Constant, N.** (2021). "The Power of Scale for Parameter-Efficient Prompt Tuning." *EMNLP*. arXiv:2104.08691. [canonical]
+- **Liu, H., Tam, D., Muqeeth, M., et al.** (2022). "Few-Shot Parameter-Efficient Fine-Tuning is Better and Cheaper than In-Context Learning." *NeurIPS* (IA³). arXiv:2205.05638. [canonical]
+- **Ouyang, L., Wu, J., Jiang, X., et al.** (2022). "Training language models to follow instructions with human feedback." *NeurIPS* (InstructGPT). arXiv:2203.02155. [canonical]
+- **Chung, H. W., Hou, L., Longpre, S., et al.** (2022). "Scaling Instruction-Finetuned Language Models." arXiv:2210.11416 (FLAN-T5). [canonical]
+- **Touvron, H., Martin, L., Stone, K., et al.** (2023). "Llama 2: Open Foundation and Fine-Tuned Chat Models." arXiv:2307.09288. [frontier]
+- **Rafailov, R., Sharma, A., Mitchell, E., et al.** (2023). "Direct Preference Optimization: Your Language Model is Secretly a Reward Model." *NeurIPS*. arXiv:2305.18290. [canonical]
+- **Schulman, J., Wolski, F., Dhariwal, P., Radford, A., & Klimov, O.** (2017). "Proximal Policy Optimization Algorithms." arXiv:1707.06347. [canonical]
+- **Hong, J., Lee, N., & Thorne, J.** (2024). "ORPO: Monolithic Preference Optimization without Reference Model." *EMNLP*. arXiv:2403.07691. [frontier]
+- **Ivison, H., Wang, Y., Liu, J., et al.** (2024). "Unpacking DPO and PPO: Disentangling Best Practices for Learning from Preference Feedback." *NeurIPS*. arXiv:2406.09279. [frontier, ≤12mo]
+- **McCloskey, M. & Cohen, N. J.** (1989). "Catastrophic Interference in Connectionist Networks: The Sequential Learning Problem." *Psychology of Learning and Motivation* 24. [canonical, pre-transformer origin of the term]
 
 ## Next
 
-→ [Lecture 5 · Evaluation and pitfalls](05-evaluation.qmd)
+→ [Lecture 5 · Evaluation and pitfalls](05-evaluation.qmd) — how to tell whether any of the above actually worked.

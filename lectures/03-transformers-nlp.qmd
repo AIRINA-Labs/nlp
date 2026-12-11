@@ -1,65 +1,255 @@
 ---
 title: "3 · Transformers for NLP"
-subtitle: "Encoder-only, decoder-only, encoder–decoder — three architectures, three use cases"
+subtitle: "Tokenisation, positional encoding, and the three architectural families"
+description: "What changes when the transformer meets natural language specifically — subword tokenisation (BPE, WordPiece, SentencePiece), positional encodings (sinusoidal, learned, RoPE, ALiBi), and the encoder-only / decoder-only / encoder-decoder trichotomy, with runnable Hugging Face code."
 ---
 
-::: {.callout-warning}
-### Status
-Draft outline — full content and architecture diagrams to follow. For the attention mechanism itself, see [DL course · Lecture 4](https://airina-labs.github.io/deep-learning/lectures/04-transformers.html).
-:::
+## What you'll get from this lecture
 
-## Three families, three jobs
+By the end of this page you'll be able to:
 
-| Family | Representative | What it does best |
-|---|---|---|
-| **Encoder-only** | BERT, RoBERTa, DistilBERT | Classification, retrieval, embeddings |
-| **Decoder-only** | GPT, Llama, Mistral, Qwen | Generation, instruction-following, chat |
-| **Encoder–decoder** | T5, BART, FLAN-T5 | Translation, summarisation, structured generation |
+- Explain why subword tokenisation beat word-level and character-level schemes, and name the three modern algorithms (BPE, WordPiece, Unigram-LM via SentencePiece) with the design choices that distinguish them.
+- Compare positional encoding schemes — sinusoidal, learned absolute, RoPE, ALiBi — and say why rotary and relative schemes won for language.
+- Pick between encoder-only (BERT), decoder-only (GPT), and encoder-decoder (T5) given a task, and name the pretraining objective each uses.
+- Load a pretrained model with Hugging Face Transformers, run a forward pass, and inspect the resulting contextual embeddings.
 
-All three use the same attention mechanism; they differ in how they combine it and what pretraining task they optimise.
+For the attention mechanism itself — the scaled dot-product $\mathrm{softmax}(QK^\top / \sqrt{d_k}) V$, multi-head decomposition, and the FFN sublayer — see [DL course · Lecture 4](https://airina-labs.github.io/deep-learning/lectures/04-transformers.html). This lecture takes the attention block as given and focuses on what the transformer stack needs to become a *language* model.
 
-## Encoder-only (BERT-style)
+## Tokenisation: the discrete-to-continuous bridge
 
-- **Pretraining**: masked language modelling (predict 15% of tokens hidden behind `[MASK]`) + next-sentence prediction (BERT) or just MLM (RoBERTa).
-- **Attention**: bidirectional — every token sees every other token.
-- **Output**: contextualised embeddings per token; `[CLS]` token's embedding often used as sentence representation.
-- **Use**: fine-tune the final layers (or the whole model) on your classification task.
+A transformer eats sequences of integer IDs. The tokeniser is the function from strings to ID sequences. Every architectural choice downstream depends on the vocabulary this function produces.
 
-```python
-from transformers import AutoTokenizer, AutoModelForSequenceClassification
-model = AutoModelForSequenceClassification.from_pretrained(
-    "distilbert-base-uncased", num_labels=2
-)
+**Three generations of schemes.**
+
+1. **Word-level.** Split on whitespace and punctuation; map each word to an ID. Vocabulary is huge (hundreds of thousands), out-of-vocabulary words are frequent, morphologically rich languages (Finnish, Turkish, Yoruba) blow up the tail.
+2. **Character-level.** Vocabulary is tiny (a few hundred codepoints). No OOV. But sequences are 4-8x longer, attention is $O(n^2)$ in sequence length, and the model has to learn word-level structure from scratch.
+3. **Subword.** Learn a vocabulary of frequent character chunks — morphemes, prefixes, common words left whole. Vocabulary is bounded (typically 30k-250k), OOV is eliminated (any string decomposes into subwords, worst case into bytes), and sequence length stays reasonable.
+
+Subword won because it dominates both prior schemes on the Pareto frontier of (vocabulary size, sequence length, OOV rate). Three algorithms dominate production tokenisers.
+
+### Byte-pair encoding (BPE)
+
+BPE was introduced for data compression by Gage (1994) and adapted to NMT by Sennrich, Haddow & Birch (2016, ACL). The training procedure:
+
+1. Start with the vocabulary of individual characters (or bytes).
+2. Count all adjacent symbol pairs in the corpus. Merge the most frequent pair into a new symbol.
+3. Repeat until you reach the target vocabulary size.
+
+The learned vocabulary mixes short common fragments with longer rare ones. At inference, BPE applies the merge rules greedily in training order.
+
+**Byte-level BPE** — the GPT family since GPT-2 (Radford et al., 2019) — starts from the 256 raw bytes rather than Unicode codepoints. This guarantees that any UTF-8 string tokenises without an `<UNK>` token, including emoji, obscure scripts, and invalid UTF-8 sequences. The cost is that non-Latin scripts fragment heavily: a single Mandarin character often takes three BPE tokens.
+
+### WordPiece
+
+BERT's tokeniser (Devlin et al., 2019, NAACL arXiv:1810.04805). Nearly identical to BPE in spirit but picks merges to maximise corpus likelihood under a unigram model rather than raw frequency. Continuation pieces are marked with a leading `##`:
+
+```
+"tokenisation" → ["token", "##isation"]
 ```
 
-## Decoder-only (GPT-style)
+The `##` convention lets you reconstruct the original string by concatenating pieces and stripping `##`. Both WordPiece and BPE are *deterministic* and *left-to-right greedy* at inference.
 
-- **Pretraining**: next-token prediction (predict token $t_{n+1}$ given $t_1 \dots t_n$).
-- **Attention**: causal — each token only sees previous tokens.
-- **Output**: next-token probability distribution.
-- **Use**: zero-shot via prompting, few-shot via in-context examples, or fine-tune.
+### Unigram LM (SentencePiece)
 
-The modern LLMs (Llama, Mistral, Qwen) are all decoder-only. The design choice won because:
+Kudo (2018, ACL arXiv:1804.10959), implemented in the SentencePiece library (Kudo & Richardson, 2018, EMNLP arXiv:1808.06226). Unigram LM is top-down: start with a large seed vocabulary, iteratively prune the least-useful tokens as scored by a unigram language model over the corpus, until the target size is reached.
 
-1. Causal attention is a strictly simpler constraint.
-2. Pretraining signal is dense (every position predicts the next).
-3. Instruction tuning on top gives chat.
+Two advantages over BPE for multilingual settings. First, SentencePiece treats the input as a raw Unicode stream including whitespace (whitespace becomes `▁`), which removes pre-tokenisation as a separate language-dependent step. Second, Unigram LM supports *subword regularisation* (Kudo 2018): at training time, sample alternative segmentations of the same string under the unigram LM, which acts as data augmentation. T5 (Raffel et al., 2020, JMLR arXiv:1910.10683), mBART, and ALBERT use SentencePiece.
 
-## Encoder–decoder (T5-style)
+### Why vocabulary size is a real design choice
 
-- **Pretraining**: span corruption (mask spans, decoder re-generates them) or translation-like objectives.
-- **Attention**: encoder sees input bidirectionally; decoder sees previous output tokens causally + the entire encoder output via cross-attention.
-- **Use**: structured transformations — translate English → French, summarise article → one-paragraph summary, ask question → answer.
+Vocabulary size $V$ controls three things. The embedding matrix contributes $V \cdot d$ parameters; for Llama-3 ($V = 128{,}000$, $d = 4096$) that's half a billion parameters in embedding and unembedding alone. Sequence length to represent a fixed amount of text scales inversely with the average token length, which affects latency quadratically through attention. And the softmax over output logits is $O(V)$ per step at inference, which matters for throughput.
 
-T5's trick was casting every NLP task as text-to-text. That unified interface is the ancestor of modern instruction-tuned LLMs.
+The modern trend has been *larger* vocabularies (GPT-4 and Llama-3 use ~100k-200k) to shorten sequences on non-English text and improve code tokenisation. See Petrov et al. (2023, NeurIPS arXiv:2305.15425) for a careful audit of tokeniser disparity across languages.
 
-## When to pick which
+## Positional encoding: injecting order into a permutation-equivariant block
 
-- **"I have labelled text, predict a label"**: encoder-only (BERT / DistilBERT / RoBERTa). Smaller, cheaper, often better.
-- **"I need to generate text"**: decoder-only (Mistral-7B / Qwen / Llama). Choose a size that fits your latency budget.
-- **"I have structured input-output pairs"**: encoder–decoder (FLAN-T5). Often more sample-efficient than fine-tuning a decoder-only.
-- **"I want to retrieve similar documents"**: encoder-only sentence transformer (`sentence-transformers/all-MiniLM-L6-v2` or `BAAI/bge-small`).
+Attention is a set operation. Without a positional signal, `"dog bites man"` and `"man bites dog"` produce the same output (up to a permutation of the output positions). Positional encodings break the symmetry.
+
+### Sinusoidal (original transformer)
+
+Vaswani et al. (2017, NeurIPS arXiv:1706.03762) used fixed sinusoidal functions added to token embeddings:
+$$
+\mathrm{PE}(\text{pos}, 2i) = \sin\!\left(\frac{\text{pos}}{10000^{2i/d}}\right), \qquad
+\mathrm{PE}(\text{pos}, 2i+1) = \cos\!\left(\frac{\text{pos}}{10000^{2i/d}}\right).
+$$
+The claim in the paper — that sinusoidal encodings extrapolate to longer sequences than seen in training — is only partially supported empirically. In practice they generalise modestly beyond training length, then degrade.
+
+### Learned absolute
+
+BERT and GPT-2 both learn a $(\text{max\_pos} \times d)$ embedding table. Simple, effective, but by construction cannot handle positions beyond `max_pos` — no extrapolation at all. The model also has to re-learn the fact that relative position matters more than absolute position for most linguistic phenomena.
+
+### Rotary positional embeddings (RoPE)
+
+Su et al. (2021, arXiv:2104.09864; published in *Neurocomputing*, 2024). The idea: instead of adding a positional vector, *rotate* the query and key vectors by an angle proportional to their position. For a 2D feature pair $(q_1, q_2)$ at position $m$, apply
+$$
+\begin{pmatrix} q_1' \\ q_2' \end{pmatrix}
+= \begin{pmatrix} \cos m\theta & -\sin m\theta \\ \sin m\theta & \cos m\theta \end{pmatrix}
+\begin{pmatrix} q_1 \\ q_2 \end{pmatrix},
+$$
+with $\theta$ scheme-dependent per feature pair (typically $\theta_i = 10000^{-2i/d}$, the same frequency ladder as sinusoidal).
+
+The payoff: the dot product $q_m^\top k_n$ becomes a function of $m - n$ only, through the trigonometric identity
+$$
+(R_m q)^\top (R_n k) = q^\top R_{n-m} k.
+$$
+That is, RoPE makes attention *relative-position-aware without a learned relative bias*. It extrapolates reasonably with tricks like NTK-aware scaling and YaRN (Peng et al., 2023, arXiv:2309.00071). RoPE is used by Llama (1/2/3), Mistral, Qwen, DeepSeek, and most modern decoder-only models.
+
+### ALiBi
+
+Press, Smith & Lewis (2022, ICLR arXiv:2108.12409) — Attention with Linear Biases. Instead of modifying $Q, K$, add a per-head linear bias to the pre-softmax attention logits:
+$$
+\mathrm{logits}_{ij} = q_i^\top k_j / \sqrt{d_k} - m_h \cdot |i - j|,
+$$
+with $m_h$ a fixed head-specific slope. Simpler than RoPE, with reported better length extrapolation; used by BLOOM and MPT. In practice RoPE has become the field default, but ALiBi has a clean story and competitive numbers in the regimes where it's been tested.
+
+**Why relative/rotary won.** Linguistic phenomena are overwhelmingly local or structural, not absolute-positional. Relative encodings match the inductive bias and extrapolate better. Learned absolute embeddings fight against the model's own representational pressure to encode relative structure; rotary and ALiBi bake it in.
+
+## The three architectural families
+
+The attention block is the same across all three. The families differ in which tokens are allowed to attend to which, and in the pretraining objective.
+
+### Encoder-only (BERT family)
+
+- **Architecture.** Stack of self-attention + FFN blocks. Attention is *bidirectional*: every token attends to every other token in the sequence.
+- **Pretraining objective.** Masked language modelling (MLM): replace 15% of input tokens with `[MASK]` (or a random token or the same token, per the BERT recipe) and predict the original. BERT also uses next-sentence prediction; RoBERTa (Liu et al., 2019, arXiv:1907.11692) drops NSP and shows no harm.
+- **Signal density.** The loss fires on 15% of positions per example. Lower than causal LM's 100%.
+- **Use cases.** Classification, token classification (NER, POS tagging), extractive QA, sentence embeddings (via mean-pooling or `[CLS]`), retrieval (cross-encoders and bi-encoders). Not generation — the training objective doesn't produce left-to-right sampling behaviour.
+
+### Decoder-only (GPT family)
+
+- **Architecture.** Stack of self-attention + FFN blocks. Attention is *causal*: token at position $t$ attends only to positions $\le t$. Implemented as an additive mask: set logits $m_{ij} = -\infty$ for $j > i$ before softmax.
+- **Pretraining objective.** Next-token prediction: given tokens $x_1, \dots, x_{t-1}$, predict $x_t$. Loss is the standard cross-entropy summed over all positions.
+- **Signal density.** Every position contributes a loss term. This is the main reason causal LM scales so well: 100% signal per example vs 15% for MLM, so more learning per FLOP of forward-backward.
+- **Use cases.** Generation (chat, code, summarisation via prompting), zero-shot classification via prompting, in-context learning, instruction following after post-training. The modern frontier (GPT-4, Claude, Llama-3, Gemini) is decoder-only.
+
+The GPT-3 paper (Brown et al., 2020, NeurIPS arXiv:2005.14165) established in-context learning — adapting to a task from a few examples in the prompt, with no gradient updates — as an emergent capability of scale. This is the behaviour that made decoder-only models the default.
+
+### Encoder-decoder (T5 family)
+
+- **Architecture.** A bidirectional encoder processes the input; a causal decoder generates the output while cross-attending to encoder outputs at every decoder layer.
+- **Pretraining objective.** T5 uses *span corruption*: mask contiguous spans in the input (average length ~3, 15% of tokens), replace each with a sentinel `<extra_id_i>`, and have the decoder emit the masked spans. BART (Lewis et al., 2020, ACL arXiv:1910.13461) uses a more aggressive denoising mix (span masking, sentence permutation, document rotation).
+- **Framing.** T5's key move was to cast *every* NLP task as text-to-text — classification, translation, summarisation, QA — so a single checkpoint handles them all under a common interface. This framing is the direct ancestor of instruction-tuned LLMs.
+- **Use cases.** Structured transformations where input and output are both text and asymmetric in length: machine translation, summarisation, structured extraction, closed-book QA, text style transfer.
+
+### Why the field consolidated on decoder-only
+
+Through roughly 2021 the field expected a horses-for-courses outcome: BERT for understanding, T5 for structured transformations, GPT for generation. The consolidation on decoder-only happened for four reasons.
+
+1. **Signal density.** Causal LM trains on every token, giving more gradient per FLOP.
+2. **Scale compatibility.** Decoder-only scales cleanly to hundreds of billions of parameters with a single loss; encoder-decoder requires balancing two stacks.
+3. **Instruction tuning closes the task gap.** A decoder-only model post-trained on instruction data matches or beats a T5 of comparable size on T5's home turf (translation, summarisation, structured QA). See the FLAN papers (Wei et al., 2022; Chung et al., 2022, arXiv:2210.11416).
+4. **Serving simplicity.** One architecture, one serving stack, one KV-cache strategy.
+
+Encoder-only remains the right tool for discriminative tasks at low latency/cost. For classification on a labelled corpus, a fine-tuned DistilBERT often beats a 7B decoder-only on $F_1$ per dollar by an order of magnitude.
+
+## Causal masking: what's masked and why
+
+The causal mask is additive, not multiplicative. For an attention logit matrix $L \in \mathbb{R}^{n \times n}$ with $L_{ij} = q_i^\top k_j / \sqrt{d_k}$, apply
+$$
+\tilde L_{ij} = \begin{cases} L_{ij} & j \le i \\ -\infty & j > i \end{cases},
+$$
+then softmax row-wise. Values at $-\infty$ receive zero attention weight, so position $i$ cannot peek at $j > i$. Three subtleties:
+
+- **The mask applies to keys, not to the output positions.** Output position $i$ is still produced; it just ignores the future when computing it.
+- **During training, the entire sequence is fed in one pass; the mask prevents the loss on position $i$ from leaking the label.** Without the mask, the model would trivially learn to copy $x_{i+1}$ from the key stream — the "cheating" failure mode that the mask forbids.
+- **At inference, the mask is implicit.** You generate left-to-right, appending one token at a time; the future doesn't exist yet. The KV cache stores past keys and values so only one new query is computed per step.
+
+## Attention sinks and long-context strategies
+
+Two phenomena that come up when you push transformers beyond their training length.
+
+**Attention sinks.** Xiao et al. (2024, ICLR arXiv:2309.17453) observed that decoder-only models reserve large attention weights for the first few tokens of a sequence, apparently as a dumping ground for probability mass that would otherwise bleed into later tokens. If you truncate the first few tokens (as in a naive streaming setup), quality collapses. Their StreamingLLM fix is to keep a few "sink" tokens in the KV cache permanently.
+
+**Long context.** Three non-mutually-exclusive strategies:
+
+- *Architectural extension.* RoPE with NTK-aware scaling or YaRN rotates frequencies to stretch position encoding further than training. Cheap at inference; needs some fine-tuning to recover quality.
+- *Sparse / linear attention.* Longformer (sliding window + global tokens), BigBird, FlashAttention-2 for memory, state-space hybrids like Mamba (Gu & Dao, 2024, arXiv:2312.00752) and hybrid architectures.
+- *Retrieval.* Sidestep the problem — pull relevant chunks into context on demand instead of pushing context length.
+
+Long context is a moving target; "state of the art" at any given month is unlikely to be stable, so cite dates when you quote capability.
+
+## Running a pretrained model
+
+```python
+# Treating this as: teaching/demo code. Comments are heavier than production would warrant.
+from __future__ import annotations
+
+import torch
+from transformers import AutoTokenizer, AutoModel
+
+# 1. Load tokeniser + model.  AutoModel returns the bare encoder — no task head.
+tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
+model = AutoModel.from_pretrained("bert-base-uncased")
+model.eval()
+
+# 2. Tokenise a sentence.
+sentence = "Transformers made tokenisation visible again."
+encoded = tokenizer(sentence, return_tensors="pt")
+# encoded is a BatchEncoding: input_ids (1, n), attention_mask (1, n), token_type_ids (1, n)
+
+# 3. Inspect the pieces that WordPiece produced.
+pieces = tokenizer.convert_ids_to_tokens(encoded["input_ids"][0])
+print(pieces)
+# ['[CLS]', 'transformers', 'made', 'token', '##isation', 'visible', 'again', '.', '[SEP]']
+
+# 4. Forward pass to get contextual embeddings.
+with torch.no_grad():
+    outputs = model(**encoded)
+
+# outputs.last_hidden_state has shape (batch, seq_len, hidden=768) for bert-base.
+# outputs.pooler_output has shape (batch, 768) — the [CLS] embedding passed through a tanh.
+hidden = outputs.last_hidden_state
+print(hidden.shape)         # torch.Size([1, 9, 768])
+
+# 5. Sentence embedding by mean-pooling over non-padding tokens.
+mask = encoded["attention_mask"].unsqueeze(-1).float()
+mean_emb = (hidden * mask).sum(1) / mask.sum(1).clamp(min=1e-9)
+print(mean_emb.shape)       # torch.Size([1, 768])
+```
+
+Two things to note. First, `pooler_output` is a legacy artifact of BERT's NSP head; it's a `tanh(Linear([CLS]))` layer and is *not* what most modern sentence-embedding work uses. For retrieval or semantic similarity, use mean-pooling (as above) or a dedicated model (`sentence-transformers/all-MiniLM-L6-v2`). Second, a decoder-only model from the same library looks almost identical — swap `AutoModel.from_pretrained("gpt2")` and remove `token_type_ids` from the forward call. The common `AutoModel` API hides most of the family difference.
+
+A text-to-text (encoder-decoder) model exposes a `.generate()` method for inference:
+
+```python
+from transformers import T5Tokenizer, T5ForConditionalGeneration
+
+tok = T5Tokenizer.from_pretrained("t5-small")
+mdl = T5ForConditionalGeneration.from_pretrained("t5-small")
+inputs = tok("translate English to French: the model is loading.", return_tensors="pt")
+output_ids = mdl.generate(**inputs, max_new_tokens=32)
+print(tok.decode(output_ids[0], skip_special_tokens=True))
+```
+
+## Honest caveats
+
+Several claims in this lecture are tighter than the research literature actually supports. In the interest of calibration:
+
+- "Decoder-only won" is a *de facto* observation about the frontier model lineup, not a theorem. Encoder-decoder models remain competitive on translation and structured tasks when trained at matched compute; the field consolidated partly for engineering reasons (one architecture, one serving stack). See Tay et al. (2023, arXiv:2207.10551) for a careful cross-family comparison under matched compute.
+- RoPE's extrapolation behaviour is sensitive to base frequency, training length, and scaling scheme. Published numbers for "works up to context length $N$" are not comparable across papers unless the scaling scheme and the eval are identical.
+- BPE, WordPiece, and Unigram-LM produce *different* vocabularies on the same corpus. Claims that one is strictly better are usually under-specified; what matters is the pair (tokeniser, downstream task, language mix).
+- Tokeniser disparity across languages is a measurable fairness issue: the same semantic content costs 2-5x more tokens in many African and Asian languages than in English, which translates directly into higher API cost and worse context-length utility (Petrov et al., 2023).
+- All embeddings produced by a pretrained encoder inherit the biases of its training data. Using cosine similarity of BERT embeddings as a proxy for semantic similarity imports whatever BERT's training corpus taught it about meaning, including gender, racial, and cultural biases documented in Bolukbasi et al. (2016) and many subsequent papers.
+
+## References
+
+- **Vaswani, A., Shazeer, N., Parmar, N., et al.** (2017). "Attention Is All You Need." *NeurIPS*. arXiv:1706.03762. [canonical]
+- **Devlin, J., Chang, M.-W., Lee, K., & Toutanova, K.** (2019). "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding." *NAACL-HLT*. arXiv:1810.04805. [canonical]
+- **Radford, A., Wu, J., Child, R., et al.** (2019). "Language Models are Unsupervised Multitask Learners." OpenAI technical report (GPT-2). [canonical, non-peer-reviewed]
+- **Brown, T., Mann, B., Ryder, N., et al.** (2020). "Language Models are Few-Shot Learners." *NeurIPS* (GPT-3). arXiv:2005.14165. [canonical]
+- **Raffel, C., Shazeer, N., Roberts, A., et al.** (2020). "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer." *JMLR* 21:140 (T5). arXiv:1910.10683. [canonical]
+- **Lewis, M., Liu, Y., Goyal, N., et al.** (2020). "BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension." *ACL*. arXiv:1910.13461. [canonical]
+- **Liu, Y., Ott, M., Goyal, N., et al.** (2019). "RoBERTa: A Robustly Optimized BERT Pretraining Approach." arXiv:1907.11692. [preprint, widely cited]
+- **Sennrich, R., Haddow, B., & Birch, A.** (2016). "Neural Machine Translation of Rare Words with Subword Units." *ACL*. arXiv:1508.07909. [canonical]
+- **Kudo, T.** (2018). "Subword Regularization: Improving Neural Network Translation Models with Multiple Subword Candidates." *ACL*. arXiv:1804.10959. [canonical]
+- **Kudo, T. & Richardson, J.** (2018). "SentencePiece: A simple and language independent subword tokenizer and detokenizer." *EMNLP demo*. arXiv:1808.06226. [canonical]
+- **Su, J., Lu, Y., Pan, S., et al.** (2021/2024). "RoFormer: Enhanced Transformer with Rotary Position Embedding." *Neurocomputing*. arXiv:2104.09864. [frontier, now canonical in practice]
+- **Press, O., Smith, N. A., & Lewis, M.** (2022). "Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation." *ICLR*. arXiv:2108.12409. [canonical]
+- **Peng, B., Quesnelle, J., Fan, H., & Shippole, E.** (2023). "YaRN: Efficient Context Window Extension of Large Language Models." arXiv:2309.00071. [preprint, widely used]
+- **Xiao, G., Tian, Y., Chen, B., Han, S., & Lewis, M.** (2024). "Efficient Streaming Language Models with Attention Sinks." *ICLR*. arXiv:2309.17453. [frontier, ≤24mo]
+- **Tay, Y., Dehghani, M., Tran, V. Q., et al.** (2023). "UL2: Unifying Language Learning Paradigms." *ICLR*. arXiv:2205.05131. [frontier]
+- **Petrov, A., La Malfa, E., Torr, P., & Bibi, A.** (2023). "Language Model Tokenizers Introduce Unfairness Between Languages." *NeurIPS*. arXiv:2305.15425. [frontier]
 
 ## Next
 
-→ [Lecture 4 · Fine-tuning and adaptation](04-fine-tuning.qmd)
+→ [Lecture 4 · Fine-tuning and adaptation](04-fine-tuning.qmd) — from the pretrained checkpoint to a model that does your task.

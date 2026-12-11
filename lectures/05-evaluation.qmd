@@ -1,70 +1,277 @@
 ---
 title: "5 · Evaluation and pitfalls"
-subtitle: "Why reported numbers are optimistic, and how to measure what you actually care about"
+subtitle: "Task metrics, benchmark hygiene, LM-as-judge — and why the reported numbers are optimistic"
+description: "A working NLP evaluation toolkit: BLEU/ROUGE/BERTScore/COMET and what each misses, the GLUE → MMLU → arena pipeline and its leakage problems, LM-as-judge with its biases, and a checklist for honest evaluation."
 ---
 
-::: {.callout-warning}
-### Status
-Draft outline — expanding with case studies.
-:::
+## What you'll get from this lecture
 
-## Benchmark gaming is the default
+By the end of this page you'll be able to:
 
-A result on GLUE / SuperGLUE / MMLU is useful as a signal but not as a ground truth. Four reasons the numbers you read are optimistic:
+- Pick the right automatic metric for your task (classification, translation, summarisation, open generation, QA, LM) and name its specific failure mode.
+- Distinguish lexical-overlap metrics (BLEU, ROUGE, F1 over spans) from learned metrics (BERTScore, COMET, BLEURT), and know when the extra cost of a learned metric pays off.
+- Audit a benchmark for contamination, saturation, construct validity, and format dependence before you report a number on it.
+- Use LM-as-judge responsibly: name its three known biases, blind the judge, calibrate against humans, and report inter-rater agreement.
+- Apply a six-point checklist to any evaluation claim — your own or someone else's — before believing it.
 
-### 1. Benchmark leakage
+The grounding thesis: evaluation is where NLP pretends to be a science, and the pretence is leaky. Most published numbers are upper bounds under favourable conditions, not estimates of real-world performance. This lecture is a tour of why, and what to do about it.
 
-Many popular benchmarks are on GitHub and the open web. They end up in pretraining corpora without the model developers realising. A model scoring 95% on a benchmark it has memorised is uninformative.
+## Metrics by task, with what they miss
 
-Mitigation: use held-out contemporary benchmarks (post-training-cutoff), or your own private evaluation set.
+### Classification
 
-### 2. Prompt sensitivity
+Accuracy, precision, recall, $F_1$. The question is whether your classes are balanced.
 
-Reported LLM numbers often come from one prompt. Try 5 semantically equivalent prompts and the standard deviation can be 10-30 percentage points. The single number has no confidence interval attached.
+- **Balanced classes.** Accuracy is fine as a summary; a confusion matrix tells you more.
+- **Imbalanced classes.** Accuracy of the majority-class predictor is $p_{\max}$; a model scoring 95% on a 95/5 split has learned nothing. Use per-class $F_1$ and the macro-$F_1$ average.
+- **Ranking rather than labelling.** ROC-AUC, PR-AUC. ROC-AUC is misleading on heavy imbalance because the ROC curve lives mostly in the top-left and most of the area reflects uninteresting operating points; PR-AUC (equivalently, average precision) is the better summary for rare positives.
+- **Calibration.** A model's probabilities should match empirical frequencies. Measure with the Brier score or expected calibration error (ECE). Modern deep models — including LLM classifiers — are frequently miscalibrated and overconfident (Guo et al., 2017, ICML arXiv:1706.04599).
 
-Mitigation: report mean + std across prompt variants, or use multi-prompt averaging in the evaluation.
+### Machine translation
 
-### 3. Selection bias in the writeup
+The field's historical workhorse is BLEU (Papineni, Roukos, Ward & Zhu, 2002, ACL). BLEU is a modified $n$-gram precision between candidate and reference, with a brevity penalty:
+$$
+\mathrm{BLEU} = \mathrm{BP} \cdot \exp\!\left( \sum_{n=1}^{N} w_n \log p_n \right),
+$$
+with $p_n$ the clipped $n$-gram precision at order $n$, $w_n = 1/N$, and $\mathrm{BP} = \min(1, \exp(1 - r/c))$ for reference length $r$ and candidate length $c$. BLEU became the field standard through a mix of simplicity, early correlation with human judgement, and path dependence.
 
-Authors tune on the held-out set (even "accidentally" via re-training with different seeds and picking the best). The reported number is the best of many attempts, not an unbiased estimate.
+What BLEU misses, concretely:
 
-Mitigation: a *final* test set used only once, after everything is frozen.
+- **Paraphrase.** "The cat sat on the mat" vs "On the mat sat the cat" — identical meaning, low BLEU.
+- **Synonymy.** "The automobile is fast" vs "The car is fast" — single-word substitution tanks BLEU.
+- **Morphology.** For agglutinative or morphologically rich languages, $n$-gram overlap on surface forms penalises valid inflections.
+- **Length gaming.** The brevity penalty handles one end; over-length candidates are not penalised comparably.
+- **Single-reference bias.** BLEU scores depend heavily on how many references you provide and their diversity.
 
-### 4. Dataset artefacts
+Modern choices:
 
-Classical example: SNLI (Stanford Natural Language Inference). Models could achieve 67% accuracy using only the *hypothesis*, ignoring the premise — because hypothesis length and lexical cues correlated with the label. The benchmark didn't measure what it claimed to measure.
+- **chrF++** (Popović, 2015, WMT). Character-$n$-gram $F$-score with word-level bigrams mixed in. More robust to morphology than BLEU, especially for non-English targets. Default alongside BLEU in current WMT evaluations.
+- **COMET** (Rei, Stewart, Farinha & Lavie, 2020, EMNLP arXiv:2009.09025). Trained metric: encode source, reference, and candidate with a multilingual encoder (XLM-R), regress to human quality ratings. Correlates with human judgement much better than BLEU on WMT shared tasks. Successive versions (COMET-22, XCOMET) extend the training data and the error-span localisation.
+- **BLEURT** (Sellam, Das & Parikh, 2020, ACL arXiv:2004.04696). Trained metric from Google: BERT fine-tuned on synthetic + human-rated pairs. Similar philosophy to COMET, with a different training recipe.
 
-Mitigation: ablation studies on inputs. If your model can score well on a degraded input, something is wrong.
+Use COMET as your primary MT metric in 2026. Report BLEU and chrF++ alongside for comparability with older papers.
 
-## Metrics that actually measure what you care about
+### Summarisation
 
-| Task | Default metric | Pitfall |
-|---|---|---|
-| Classification | F1 (not accuracy) on imbalanced data | ROC-AUC can be deceptive |
-| Translation | BLEU, chrF, COMET (COMET best) | BLEU penalises valid paraphrases |
-| Summarisation | ROUGE + human eval | ROUGE rewards lexical overlap, not quality |
-| Open generation | Human eval, model-as-judge (carefully) | No automatic metric is trustworthy |
-| QA | Exact match + F1 on span | EM is brittle to minor paraphrase |
-| Embedding quality | MTEB score + domain-specific retrieval | General benchmarks hide domain gaps |
+ROUGE (Lin, 2004, ACL workshop): $n$-gram recall between candidate summary and reference summary.
+$$
+\mathrm{ROUGE\text{-}N} = \frac{\sum_{s \in \text{ref}} \sum_{\text{gram}_n \in s} \mathrm{count_{match}}(\text{gram}_n)}{\sum_{s \in \text{ref}} \sum_{\text{gram}_n \in s} \mathrm{count}(\text{gram}_n)}.
+$$
+ROUGE-1 (unigrams), ROUGE-2 (bigrams), ROUGE-L (longest common subsequence) are the standard trio.
 
-## LLM-as-judge
+ROUGE rewards lexical overlap with the reference, which is a weak proxy for summary quality. Three specific failure modes.
 
-For open generation, the state-of-the-art automatic metric in 2026 is "ask another LLM to judge". Works surprisingly well but requires discipline:
+- **Extractive vs abstractive gap.** A model that copies spans from the article verbatim scores well on ROUGE; an abstractive model that paraphrases may score lower while being more useful.
+- **Factuality is invisible to ROUGE.** Modern LLM summarisers can hallucinate confidently and still score well on ROUGE because the hallucinated sentences share vocabulary with the input.
+- **Reference quality.** ROUGE is bounded by reference quality. If the reference summaries are themselves poor (a known issue in XSUM; Maynez et al., 2020, ACL arXiv:2005.00661), ROUGE is gaming a flawed target.
 
-- **Specify the rubric** (helpfulness, honesty, harmlessness, correctness).
-- **Blind the judge** to which system is which.
-- **Report inter-judge agreement** (correlate with human raters on a subset).
-- **Beware of biases**: LLM judges favour longer, more-formal responses and their own outputs.
+Modern alternatives:
 
-## The checklist for honest evaluation
+- **BERTScore** (Zhang, Kishore, Wu, Weinberger & Artzi, 2020, ICLR arXiv:1904.09675). Cosine similarity between contextual BERT embeddings of candidate and reference tokens, aggregated via maximum alignment. Captures paraphrase better than ROUGE.
+- **QuestEval** (Scialom et al., 2021, EMNLP arXiv:2103.12693). Asks whether questions answerable from the source are also answerable from the summary, and vice versa. Correlates with factual consistency.
+- **FactCC / SummaC** and the factual-consistency metric family — explicitly targets hallucination.
 
-1. A test set the model has never seen (not during training, not during prompt tuning).
-2. Multiple prompt variants with their std reported.
-3. The right metric for the task — F1 not accuracy for imbalance, COMET not BLEU for translation.
-4. A degraded-input baseline (strip the premise, scramble words) to catch artefacts.
-5. Error analysis on at least 50 wrong predictions. Patterns, not just percentages.
-6. A confidence interval or bootstrap.
+### Extractive QA (SQuAD-style)
 
-## Return
+Exact match (EM) and token $F_1$ against reference spans.
+$$
+F_1 = \frac{2 \cdot \mathrm{prec} \cdot \mathrm{rec}}{\mathrm{prec} + \mathrm{rec}},
+$$
+with precision and recall over the multiset of tokens in the predicted vs reference answer. EM is brittle to spacing, punctuation, articles. $F_1$ handles those. Neither captures meaning: "Barack Hussein Obama II" vs "Obama" gets a partial $F_1$ despite being essentially correct.
 
-To [course home](../index.qmd) · or try [Lab 1 · First Hugging Face pipeline](../labs/01-first-pipeline.qmd)
+### Language modelling
+
+Perplexity:
+$$
+\mathrm{PPL}(D) = \exp\!\left( -\frac{1}{N} \sum_{i=1}^{N} \log p_\theta(x_i \mid x_{<i}) \right).
+$$
+Perplexity is well-defined, differentiable, and directly measures the quantity a language model is trained to minimise. Three caveats.
+
+- **Perplexity is tokeniser-dependent.** You cannot compare perplexities across models with different tokenisers. Normalise to bits-per-byte or bits-per-character for cross-tokeniser comparisons.
+- **Lower perplexity does not strictly imply better downstream performance.** It correlates well across moderate differences within a model family (Hoffmann et al., 2022, NeurIPS arXiv:2203.15556) but breaks down across families and architectures.
+- **Perplexity on a specific held-out set.** The data distribution matters. Perplexity on WikiText-103 does not predict perplexity on medical notes.
+
+### Open-ended generation
+
+No automatic metric is trustworthy. Lexical-overlap metrics measure imitation; learned metrics like BERTScore measure surface similarity but miss factuality and coherence. The field's working answer is LM-as-judge, discussed below, with human evaluation as the ultimate but expensive arbiter.
+
+## The benchmark landscape
+
+### GLUE and SuperGLUE
+
+GLUE (Wang et al., 2018, ICLR 2019 arXiv:1804.07461) was a composite benchmark of nine English-language understanding tasks: sentence-pair classification, single-sentence tasks, and QA-style datasets. It drove a cycle where new pretrained models reported GLUE scores for comparability. By 2019 the top models exceeded human performance on GLUE, and SuperGLUE (Wang et al., 2019, NeurIPS arXiv:1905.00537) was constructed as a harder successor. SuperGLUE in turn was saturated within two years.
+
+Takeaway: a static benchmark saturates on a timescale shorter than the development cycle of the models benchmarked on it. The "remaining headroom" on GLUE / SuperGLUE / common LM benchmarks is uninformative about real-world capability gaps.
+
+### MMLU
+
+Massive Multitask Language Understanding (Hendrycks et al., 2021, ICLR arXiv:2009.03300). 57 multiple-choice subjects from elementary math to professional law, drawn from online exams and textbooks. MMLU became the default LLM capability benchmark post-GPT-3.
+
+Four specific problems with MMLU scores as reported today.
+
+1. **Contamination.** MMLU questions are on the open web; they have leaked into pretraining corpora for essentially every modern LLM. Reported MMLU numbers are mixtures of ability and memorisation. Several papers (Elangovan et al., 2021; Oren et al., 2024, arXiv:2310.17623 "Proving Test Set Contamination") document this empirically.
+2. **Multiple-choice format sensitivity.** Chat-style LLMs are tuned to produce text, not pick answer letters. Different scoring protocols (likelihood over choices, letter extraction from generation, MT-Bench-style free-form answer + rubric) give different numbers on the same model.
+3. **Narrow format.** Multiple-choice over short-context factual recall misses reasoning, generation quality, instruction-following, long-context use, agentic behaviour, tool use.
+4. **Variance.** MMLU scores are often reported to two decimal places when the actual noise across prompts and seeds is $\pm 1\text{-}2$ percentage points.
+
+### HELM and BIG-bench
+
+HELM (Liang et al., 2022, TMLR arXiv:2211.09110) and BIG-bench (Srivastava et al., 2023, TMLR arXiv:2206.04615) were explicit reactions to the saturation and narrowness of GLUE / MMLU. HELM standardises 42 scenarios across accuracy, calibration, robustness, fairness, bias, toxicity, and efficiency. BIG-bench collected 200+ tasks from the community.
+
+Both are too broad to be the headline number of a model release. They're useful as diagnostic batteries — "how does this model do across the capability map?" — but they don't substitute for a focused evaluation of your use case.
+
+### Capability-specific benchmarks
+
+As the generic benchmarks saturated, the field moved to targeted ones:
+
+- **Code.** HumanEval (Chen et al., 2021, arXiv:2107.03374) — 164 Python problems with unit tests. MBPP (Austin et al., 2021, arXiv:2108.07732). Both heavily memorised by now; SWE-bench (Jimenez et al., 2024, ICLR arXiv:2310.06770) extends to repository-level issue fixing and is harder to contaminate because it requires editing real repos.
+- **Math.** GSM8K (Cobbe et al., 2021, arXiv:2110.14168) for grade-school word problems; MATH (Hendrycks et al., 2021, NeurIPS arXiv:2103.03874) for competition-level problems. AIME problems are used by frontier labs as a harder tier.
+- **Graduate science.** GPQA (Rein et al., 2024, COLM arXiv:2311.12022) — multiple-choice physics/chemistry/biology questions written by domain PhDs, designed to be "Google-proof."
+- **Factuality.** TruthfulQA (Lin, Hilton & Evans, 2022, ACL arXiv:2109.07958) — questions designed to elicit common misconceptions.
+- **Long context.** RULER (Hsieh et al., 2024, arXiv:2404.06654), Needle-in-a-Haystack, LongBench. All moving targets.
+- **Agentic.** WebArena, GAIA, SWE-bench, τ-bench. These are still the frontier; their stability and construct validity are open questions.
+
+The recurring pattern: a benchmark is sharp at first, saturates within a year or two, gets replaced by a harder successor. Any claim conditioned on "state of the art on benchmark X" has a shelf life measured in months.
+
+## LM-as-judge: scale with asterisks
+
+Zheng et al. (2023, NeurIPS arXiv:2306.05685) — "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena" — made LM-as-judge a field-standard tool. The setup: given a prompt and two candidate responses, ask a strong LM (GPT-4 or similar) which it prefers, under a rubric. Aggregate across many prompts to get a quality score or a win-rate.
+
+Why it works. Human evaluation is expensive, slow, and inconsistent. LM judges are cheap, fast, and reproducible (temperature 0, fixed prompt). On MT-Bench, GPT-4-as-judge agrees with human judges at roughly human-human agreement rates on single-turn prompts.
+
+Three documented biases, from the MT-Bench paper and follow-ups.
+
+1. **Verbosity bias.** Judges prefer longer responses even when the shorter one is more accurate. The bias is consistent across judge models and robust to rubric wording.
+2. **Position bias.** The response shown first (or second, depending on model) is more likely to be chosen. The MT-Bench recipe is to run each pairwise comparison in both orders and treat disagreement as a tie.
+3. **Self-preference / own-model bias.** A judge of family $F$ tends to prefer outputs from model family $F$. When you use GPT-4 to evaluate a GPT-4 derivative, you are measuring agreement with GPT-4's style as much as objective quality.
+
+A fourth, less-cited but important: **circular validation**. When the model being evaluated was RLHF-trained against a reward model that in turn correlates with GPT-4 judgments (because the preference data was annotated or filtered by GPT-4), LM-as-judge measures "did RLHF succeed at matching GPT-4" rather than "is the model good."
+
+### Chatbot Arena
+
+Chiang et al. (2024, ICML arXiv:2403.04132). Humans in the wild submit prompts, see two anonymous model responses, pick a preferred one. Elo ratings are computed from the pairwise outcomes.
+
+Strengths: real human preferences, diverse prompts, continuously updated. Weaknesses: prompts skew toward conversational and benchmark-adjacent (the user population is self-selecting); hard to replicate specific numbers because the data stream changes; vulnerable to prompt-gaming by model developers who know their models' strengths. Still the best single public signal of real-world chat quality as of writing.
+
+### Discipline for LM-as-judge in your own evals
+
+- **Blind the judge** to which model produced which output.
+- **Run each pairwise comparison in both orders**, average, flag the inconsistency rate.
+- **Specify the rubric** — "helpfulness, factual accuracy, and conciseness, in that order" beats "which is better." The judge will follow explicit criteria more reliably than it will infer them.
+- **Calibrate against human raters** on a subset (100-500 examples). Report Cohen's $\kappa$ or Krippendorff's $\alpha$ between the LM judge and your human raters. If $\kappa < 0.4$, the LM judge is not substitutable for humans on your task.
+- **Don't use a judge from the family you are evaluating.** Prefer cross-family judges (e.g., evaluate a Llama fine-tune with GPT-4 and Claude, not with another Llama).
+
+```python
+# Treating this as: minimal pairwise LM-judge template.
+# Calls to the judge API are stubbed; swap in your provider.
+from typing import Literal
+
+Verdict = Literal["A", "B", "tie"]
+
+JUDGE_PROMPT = """You will see a user question and two candidate responses, labelled A and B.
+Pick the better response under this rubric, in order:
+1. Factual accuracy on any verifiable claim.
+2. Direct responsiveness to the user's question.
+3. Clarity and absence of unnecessary length.
+
+Answer with exactly one of: A, B, tie. Do not explain.
+
+Question:
+{question}
+
+Response A:
+{resp_a}
+
+Response B:
+{resp_b}
+"""
+
+def judge_once(question: str, resp_a: str, resp_b: str, call_llm) -> Verdict:
+    out = call_llm(JUDGE_PROMPT.format(question=question, resp_a=resp_a, resp_b=resp_b))
+    out = out.strip().upper()
+    if out.startswith("A"):
+        return "A"
+    if out.startswith("B"):
+        return "B"
+    return "tie"
+
+def pairwise_two_orders(question: str, resp_x: str, resp_y: str, call_llm) -> Verdict:
+    """Call the judge in both orders; return the consensus, tie on disagreement."""
+    first  = judge_once(question, resp_x, resp_y, call_llm)      # X as A, Y as B
+    second = judge_once(question, resp_y, resp_x, call_llm)      # swap
+
+    # Translate `second` back into X-vs-Y space.
+    second_in_xy: Verdict = "tie"
+    if second == "A":
+        second_in_xy = "B"                                       # the swapped A was Y
+    elif second == "B":
+        second_in_xy = "A"                                       # the swapped B was X
+
+    if first == second_in_xy:
+        return first
+    return "tie"                                                 # position-sensitive → tie
+```
+
+Report the fraction of pairs where `first != second_in_xy` as the position-sensitivity rate. On MT-Bench with GPT-4 this is typically 10-20%; treating those pairs as ties is the standard conservative choice.
+
+## Human evaluation, when you need it
+
+Three modes.
+
+- **Absolute rating.** Raters score responses on a Likert scale (1-5, 1-7). Simple but susceptible to rater drift, centre bias, and anchoring. Compute inter-rater reliability with Krippendorff's $\alpha$ or ICC(2,k). $\alpha > 0.67$ is the usual threshold for "usable."
+- **Pairwise preference.** Raters pick between two responses. Easier for raters, more statistically efficient per label, directly feeds Elo / Bradley-Terry.
+- **Elo rating.** Treat pairwise preferences as game outcomes; compute an Elo rating per model. Non-transitive effects are a known issue in LLM Elo (A beats B, B beats C, C beats A at above-chance rates on different prompt distributions).
+
+Rater-reliability discipline: recruit annotators who match the deployment population, train them on a calibration set, run inter-rater checks on every round, report $\alpha$ alongside your headline numbers. Without this, "human eval" is theatre.
+
+## Benchmark hygiene — a six-point checklist
+
+Apply to any evaluation claim before believing it. This includes claims you are about to publish yourself.
+
+1. **Contamination check.** Is the eval set likely to be in the pretraining corpus? For web-sourced benchmarks (MMLU, HumanEval, SQuAD), assume yes unless proven otherwise. For post-training-cutoff evals or private sets, probably not.
+2. **Format independence.** Does the number change when you change the prompt wording, the answer-choice ordering, or the scoring protocol? Report mean and standard deviation across at least three prompt variants.
+3. **Baseline strength.** Is the baseline a current strong model with tuned hyperparameters, or a straw-man? "Beats the baseline" against a weak baseline is uninformative.
+4. **Error analysis.** Have you looked at 50+ wrong predictions? Patterns in the errors tell you what's actually missing. Percentages alone don't.
+5. **Degraded-input ablation.** Can you achieve a similar score with inputs that should make the task impossible (strip the premise in NLI, shuffle question tokens, provide only the first 10 words)? If yes, the benchmark is measuring an artifact. The classic NLI result (Gururangan et al., 2018, NAACL arXiv:1803.02324) found that hypothesis-only models could achieve 67% on SNLI by exploiting annotator artefacts.
+6. **Confidence intervals.** Report bootstrapped CIs on the eval set, and ideally across multiple seeds for the model.
+
+This is Goodhart's law applied to NLP: "when a measure becomes a target, it ceases to be a good measure." The entire history of NLP benchmarks is Goodhart playing out at timescales of 1-3 years.
+
+## Honest caveats
+
+- The checklist above is a counsel of perfection. In practice, most published papers satisfy maybe three of the six points. The expected calibration of any given reported number is "optimistic by some amount," and the correction is hard to quantify in advance.
+- LM-as-judge has stabilised as the pragmatic default but is methodologically precarious. Its correlations with humans are strong on average and weaker in specific cases (factuality on domain-specific content, style preferences that diverge from the judge's own, non-English outputs where the judge is weaker).
+- Human evaluation is the gold standard in theory and in careful practice. In sloppy practice it's a crowd-sourced noise generator. Pay attention to the recruitment, training, and reliability metrics of any human eval before trusting the numbers.
+- The "benchmarks saturate in two years" pattern applies to the benchmarks of 2018-2024. Whether modern agentic and long-context benchmarks will have the same shelf life is still being observed.
+- COMET, BERTScore, BLEURT, and other learned metrics inherit biases from their training data and their underlying encoders. Treating them as objective is a category error; they're better than lexical metrics, not neutral.
+
+## References
+
+- **Papineni, K., Roukos, S., Ward, T., & Zhu, W.-J.** (2002). "BLEU: a Method for Automatic Evaluation of Machine Translation." *ACL*. [canonical]
+- **Lin, C.-Y.** (2004). "ROUGE: A Package for Automatic Evaluation of Summaries." *ACL Workshop on Text Summarization Branches Out*. [canonical]
+- **Popović, M.** (2015). "chrF: character n-gram F-score for automatic MT evaluation." *WMT*. [canonical]
+- **Zhang, T., Kishore, V., Wu, F., Weinberger, K. Q., & Artzi, Y.** (2020). "BERTScore: Evaluating Text Generation with BERT." *ICLR*. arXiv:1904.09675. [canonical]
+- **Sellam, T., Das, D., & Parikh, A.** (2020). "BLEURT: Learning Robust Metrics for Text Generation." *ACL*. arXiv:2004.04696. [canonical]
+- **Rei, R., Stewart, C., Farinha, A. C., & Lavie, A.** (2020). "COMET: A Neural Framework for MT Evaluation." *EMNLP*. arXiv:2009.09025. [canonical]
+- **Scialom, T., Dray, P.-A., Lamprier, S., et al.** (2021). "QuestEval: Summarization Asks for Fact-based Evaluation." *EMNLP*. arXiv:2103.12693. [frontier]
+- **Maynez, J., Narayan, S., Bohnet, B., & McDonald, R.** (2020). "On Faithfulness and Factuality in Abstractive Summarization." *ACL*. arXiv:2005.00661. [canonical]
+- **Guo, C., Pleiss, G., Sun, Y., & Weinberger, K. Q.** (2017). "On Calibration of Modern Neural Networks." *ICML*. arXiv:1706.04599. [canonical]
+- **Wang, A., Singh, A., Michael, J., Hill, F., Levy, O., & Bowman, S. R.** (2019). "GLUE: A Multi-Task Benchmark and Analysis Platform for Natural Language Understanding." *ICLR*. arXiv:1804.07461. [canonical]
+- **Wang, A., Pruksachatkun, Y., Nangia, N., et al.** (2019). "SuperGLUE: A Stickier Benchmark for General-Purpose Language Understanding Systems." *NeurIPS*. arXiv:1905.00537. [canonical]
+- **Hendrycks, D., Burns, C., Basart, S., et al.** (2021). "Measuring Massive Multitask Language Understanding." *ICLR* (MMLU). arXiv:2009.03300. [canonical]
+- **Liang, P., Bommasani, R., Lee, T., et al.** (2022). "Holistic Evaluation of Language Models." *TMLR* (HELM). arXiv:2211.09110. [canonical]
+- **Srivastava, A., Rastogi, A., Rao, A., et al.** (2023). "Beyond the Imitation Game: Quantifying and extrapolating the capabilities of language models." *TMLR* (BIG-bench). arXiv:2206.04615. [canonical]
+- **Chen, M., Tworek, J., Jun, H., et al.** (2021). "Evaluating Large Language Models Trained on Code." arXiv:2107.03374 (HumanEval). [canonical]
+- **Jimenez, C. E., Yang, J., Wettig, A., et al.** (2024). "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?" *ICLR*. arXiv:2310.06770. [frontier]
+- **Cobbe, K., Kosaraju, V., Bavarian, M., et al.** (2021). "Training Verifiers to Solve Math Word Problems." arXiv:2110.14168 (GSM8K). [canonical]
+- **Hendrycks, D., Burns, C., Kadavath, S., et al.** (2021). "Measuring Mathematical Problem Solving With the MATH Dataset." *NeurIPS*. arXiv:2103.03874. [canonical]
+- **Rein, D., Hou, B. L., Stickland, A. C., et al.** (2024). "GPQA: A Graduate-Level Google-Proof Q&A Benchmark." *COLM*. arXiv:2311.12022. [frontier]
+- **Lin, S., Hilton, J., & Evans, O.** (2022). "TruthfulQA: Measuring How Models Mimic Human Falsehoods." *ACL*. arXiv:2109.07958. [canonical]
+- **Zheng, L., Chiang, W.-L., Sheng, Y., et al.** (2023). "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena." *NeurIPS*. arXiv:2306.05685. [canonical]
+- **Chiang, W.-L., Zheng, L., Sheng, Y., et al.** (2024). "Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference." *ICML*. arXiv:2403.04132. [frontier]
+- **Oren, Y., Meister, N., Chatterji, N., et al.** (2024). "Proving Test Set Contamination in Black Box Language Models." *ICLR*. arXiv:2310.17623. [frontier]
+- **Gururangan, S., Swayamdipta, S., Levy, O., et al.** (2018). "Annotation Artifacts in Natural Language Inference Data." *NAACL*. arXiv:1803.02324. [canonical]
+
+## Next
+
+Return to the [course home](../index.qmd), or try [Lab 1 · First Hugging Face pipeline](../labs/01-first-pipeline.qmd) to run the metrics discussed above on a real dataset.
